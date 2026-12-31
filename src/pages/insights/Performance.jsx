@@ -106,7 +106,7 @@ export default function Performance() {
         <InsightTabs />
       </div>
       {known > 0 &&
-        (narrow ? <Bars categories={categories} /> : <Columns categories={categories} />)}
+        (narrow ? <Bars categories={categories} /> : <Columns categories={categories} groupBy={groupBy} />)}
       <div className="rock">
         <div className="two-columns">
           <Earners title="Earns the most" products={data.best} />
@@ -167,23 +167,40 @@ function Bars({ categories }) {
 }
 
 const TOP = 14;
-const DEEP = 380;
-const HEIGHT = 430;
-const LEAST_WIDTH = 124;
+const DEEP = 340;
+const BASE_HEIGHT = 440;
+const LEAST_WIDTH = 132;
 
-/** A cut through the shop: a column for each category, profit on top of cost. */
-function Columns({ categories }) {
+function trimLabel(name, width, first) {
+  const pad = first ? 58 : 26;
+  const maxChars = Math.max(5, Math.floor((width - pad) / 9.4));
+  return name.length > maxChars ? `${name.slice(0, maxChars - 1).trim()}…` : name;
+}
+
+/** A cut through the shop: a column per group, profit on top of cost. */
+function Columns({ categories, groupBy }) {
   const [box, { width }] = useSize();
   const [grown] = useAnimated([1], { ms: 1000, from: [0], ease: linear });
-  const total = sum(categories.map((c) => c.sales));
+  const total = sum(categories.map((c) => c.sales)) || 1;
   const spare = Math.max(width - LEAST_WIDTH * categories.length, 0);
+  // Compute max height so low-margin columns never clip text at the bottom
+  const svgHeight = Math.max(
+    BASE_HEIGHT,
+    ...categories.map((c) => {
+      const share = Math.max(c.profit / (c.known_sales || 1), 0);
+      const depth = share * DEEP;
+      const shareY = TOP + Math.max(depth - 18, 76);
+      const infoY = Math.max(TOP + depth + 40, shareY + 34);
+      return infoY + 72;
+    }),
+  );
   let next = 0;
 
   return (
     <div className="plot columns" ref={box}>
       {width > 0 && (
-        <svg height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`}>
-          <rect className="rock-fill" y={TOP + 16} width={width} height={HEIGHT} />
+        <svg height={svgHeight} viewBox={`0 0 ${width} ${svgHeight}`}>
+          <rect className="rock-fill" y={TOP + 16} width={width} height={svgHeight} />
           {categories.map((category, n) => {
             const x = next;
             const size = Math.min(LEAST_WIDTH, width / categories.length);
@@ -191,7 +208,10 @@ function Columns({ categories }) {
             next += own;
             const rise = 1 - (1 - clamp(grown * 1.5 - n * 0.1, 0, 1)) ** 3;
             return (
-              <Column key={category.id} {...{ category, x, width: own, rise, first: n === 0 }} />
+              <Column
+                key={category.id}
+                {...{ category, x, width: own, rise, first: n === 0, groupBy, svgHeight }}
+              />
             );
           })}
         </svg>
@@ -200,9 +220,10 @@ function Columns({ categories }) {
   );
 }
 
-function Column({ category, x, width, rise, first }) {
+function Column({ category, x, width, rise, first, groupBy, svgHeight }) {
   const { money } = useApp();
   const navigate = useNavigate();
+  const panels = usePanels();
   const { style, name, profit, known_sales: known, sales, orders, ids } = category;
   const share = Math.max(profit / (known || 1), 0);
   const depth = share * DEEP * rise + 0.01;
@@ -213,27 +234,43 @@ function Column({ category, x, width, rise, first }) {
   const text = x + (first ? 44 : 14);
   const visible = clamp(rise * 3 - 2, 0, 1);
   const onRock = { x: text, fill: textOn(style), stroke: `var(--c${style})` };
-  const open = () => navigate(`/products?category=${ids.join(',')}`);
+  // Never allow profit/sold/orders to collide with the % label — even at 0–2% margin!
+  const shareY = TOP + Math.max(depth - 18, 76);
+  const infoY = Math.max(TOP + depth + 40, shareY + 34);
+  const label = trimLabel(name, width, first);
+
+  const open = () => {
+    if (groupBy === 'category') navigate(`/products?category=${ids.join(',')}`);
+    else if (groupBy === 'customer' && name !== 'Walk-in') navigate(`/sales?search=${encodeURIComponent(name)}`);
+    else if (groupBy === 'product') panels.product(Number(category.id));
+  };
 
   return (
     <g className="column" onClick={open}>
-      <rect className="rock-fill" x={x} y={TOP + 20} width={width + 0.6} height={HEIGHT} />
-      <path className="column-edge" d={`M${x} ${TOP + depth}V${HEIGHT - 30}`} />
+      <title>{`${name}: ${percent(profit, known)}% margin, ${money.short(profit)} profit`}</title>
+      <rect className="rock-fill" x={x} y={TOP + 20} width={width + 0.6} height={svgHeight} />
+      <path className="column-edge" d={`M${x} ${TOP + depth}V${svgHeight - 24}`} />
       <Layer d={`M${top.join('L')}L${bottom.join('L')}Z`} style={style} />
       <g opacity={visible}>
         <text className="column-name" y={TOP + 38} {...onRock}>
-          {name.length > 9 && width < 150 ? name.split(' ')[0] : name}
+          {label}
         </text>
-        <text className="column-share" y={TOP + Math.max(depth - 18, 72)} {...onRock}>
+        <text
+          className="column-share"
+          y={shareY}
+          x={text}
+          fill={depth >= 68 ? textOn(style) : 'var(--rockink)'}
+          stroke={depth >= 68 ? `var(--c${style})` : 'var(--rock)'}
+        >
           {percent(profit, known)}%
         </text>
-        <text className="column-profit" x={text} y={TOP + depth + 38}>
+        <text className="column-profit" x={text} y={infoY}>
           {money.short(profit)} profit
         </text>
-        <text className="column-note" x={text} y={TOP + depth + 60}>
+        <text className="column-note" x={text} y={infoY + 22}>
           {money.short(sales)} sold
         </text>
-        <text className="column-note" x={text} y={TOP + depth + 82}>
+        <text className="column-note" x={text} y={infoY + 44}>
           {plural(orders, 'order')}
         </text>
       </g>

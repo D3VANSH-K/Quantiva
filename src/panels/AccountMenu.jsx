@@ -7,9 +7,10 @@ import { useApp } from '../context/data';
 import { useLook } from '../lib/look';
 
 export default function AccountMenu() {
-  const { user, signOut, isManager, isAdmin } = useApp();
+  const { user, shop, signOut, isManager, isAdmin, demoRole, setDemoRole } = useApp();
   const [look, setLook] = useLook();
   const navigate = useNavigate();
+  const isDemo = user?.provider === 'demo' || shop?.is_sample;
 
   return (
     <div className="account-menu">
@@ -49,6 +50,11 @@ export default function AccountMenu() {
       {isAdmin && (
         <MenuAction icon="team" onClick={() => navigate('/settings/team')}>
           Team
+        </MenuAction>
+      )}
+      {isDemo && demoRole !== 'admin' && (
+        <MenuAction icon="team" onClick={() => setDemoRole('admin')}>
+          Back to Owner view
         </MenuAction>
       )}
       <hr />

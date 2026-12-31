@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { Swatch } from '../components/Layer';
+import OwnerHint from '../components/OwnerHint';
 import { Title } from '../components/Page';
 import Table from '../components/Table';
 import { useApp, useData } from '../context/data';
@@ -22,7 +23,7 @@ function useSuggestions() {
 }
 
 export default function Assistant() {
-  const { shop, user } = useApp();
+  const { shop, user, isAdmin } = useApp();
   const suggestions = useSuggestions();
   const [text, setText] = useState('');
   const [history, setHistory] = useState(() => loadChatHistory(user?.email, shop.id));
@@ -121,6 +122,20 @@ export default function Assistant() {
               Ask about stock, sales, customers, or forecasts. Answers come directly from your shop,
               and your chat history stays private on this device.
             </p>
+          )}
+          {isAdmin && !hasKey && (
+            <OwnerHint id="assistant-gemini">
+              Want smoother, more natural phrasing? Add your own free Gemini API key in the sidebar
+              (numbers always come from your shop records).{' '}
+              <button
+                type="button"
+                className="underlined"
+                style={{ fontWeight: 600 }}
+                onClick={() => setShowKey(true)}
+              >
+                Connect key
+              </button>
+            </OwnerHint>
           )}
           {latest && !latest.answer && (
             <p className="looking">

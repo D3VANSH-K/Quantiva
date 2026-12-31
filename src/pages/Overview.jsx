@@ -1,19 +1,36 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { Picker } from '../components/Menu';
 import { LoadFailed, Title } from '../components/Page';
 import RollingNumber from '../components/RollingNumber';
 import { useApp, useData } from '../context/data';
-import { addDays, fullDay, monthName, shortDay } from '../lib/dates';
+import { useUi } from '../context/ui';
+import { fullDay, monthAndYear, monthName, shortDay } from '../lib/dates';
 import { clamp, count, sum } from '../lib/format';
 import { ground, overviewHeight } from '../lib/ground';
 import { usePhone, useWindowHeight, useWindowWidth } from '../lib/motion';
 import { usePanels } from '../panels/usePanels';
 
-let seenBefore = false; // the bars only grow the first time
+let seenBefore = false;
+const GRANULARITIES = [
+  { value: 'day', text: 'By day' },
+  { value: 'week', text: 'By week' },
+  { value: 'month', text: 'By month' },
+  { value: 'year', text: 'By year' },
+];
+
+function labelFor(key, gran) {
+  if (!key) return '';
+  if (gran === 'day') return shortDay(key);
+  if (gran === 'week') return `week of ${shortDay(key)}`;
+  if (gran === 'month') return monthAndYear(`${key}-01`);
+  return key;
+}
 
 export default function Overview() {
-  const { data, error } = useData('/overview');
+  const { overviewBy } = useApp();
+  const { data, error } = useData(`/overview?by=${overviewBy}`);
   if (!data) return error && <LoadFailed error={error} />;
   return (
     <>
@@ -37,7 +54,7 @@ function BareGround() {
           <br />
           for now.
         </h1>
-        <p>Import a file and your shop builds up from here.</p>
+        <p>Import a CSV file and your shop builds up from here.</p>
         {isManager && (
           <Link className="btn-main" to="/settings/data">
             Import a file
@@ -49,12 +66,22 @@ function BareGround() {
 }
 
 function Sales({ data }) {
-  const { money, shop } = useApp();
+  const { money, shop, overviewBy, setOverviewBy } = useApp();
+  const { openPanel } = useUi();
   const height = overviewHeight(useWindowHeight());
   const headline = useRef(null);
   const months = data.months;
   const best = months.reduce((a, b) => (b.sales > a.sales ? b : a));
   const latest = months.at(-1);
+  const pickGran = (event) => {
+    event.stopPropagation();
+    openPanel({
+      kind: 'menu',
+      label: 'Show by',
+      anchor: event.currentTarget,
+      content: <Picker value={overviewBy} options={GRANULARITIES} onPick={setOverviewBy} />,
+    });
+  };
 
   return (
     <Weeks data={data} height={height} headline={headline}>
@@ -70,60 +97,61 @@ function Sales({ data }) {
           )}
           {monthName(`${latest.month}-01`)} has added {money.rough(latest.sales)} so far.
         </p>
-        {shop.is_sample && (
-          <p className="headline-note">
-            Demo retail sales history, up to {fullDay(shop.today)}.
-          </p>
-        )}
+        <p className="headline-note" style={{ pointerEvents: 'auto' }}>
+          Shown{' '}
+          <button
+            type="button"
+            className="underlined"
+            style={{ fontWeight: 600 }}
+            onClick={pickGran}
+          >
+            by {overviewBy}
+          </button>
+          {shop.is_sample && ` · Demo sales history up to ${fullDay(shop.today)}.`}
+        </p>
       </div>
     </Weeks>
   );
 }
 
-/** The sky over the ground. Point at a week or a layer to read it. */
 function Weeks({ data, height, headline, children }) {
-  const { money } = useApp();
+  const { money, overviewBy } = useApp();
   const phone = usePhone();
   const width = useWindowWidth();
   const navigate = useNavigate();
   const { data: products } = useData('/products');
   const area = useRef(null);
   const line = useRef(null);
-  const [point, setPoint] = useState(null); // { week, layer }
+  const [point, setPoint] = useState(null);
 
-  const layers = data.layers.map((layer) => layer.weeks.slice(phone ? -13 : 0));
-  const weeks = layers[0].length;
+  const layers = data.layers.map((layer) => layer.weeks.slice(phone && data.layers[0].weeks.length > 13 ? -13 : 0));
+  const rawLabels = data.labels || [];
+  const labels = phone && rawLabels.length > 13 ? rawLabels.slice(-13) : rawLabels;
+  const cols = layers[0].length;
   const totals = layers[0].map((_, i) => sum(layers.map((layer) => layer[i])));
-  // Start on the best week, but not on one that sits under the headline.
-  const free = phone ? 0 : Math.ceil(weeks * 0.45);
-  const best = totals.indexOf(Math.max(...totals.slice(free)), free);
-  const week = Math.min(point?.week ?? best, weeks - 1);
+  const free = phone ? 0 : Math.floor(cols * 0.45);
+  const best = cols > free ? totals.indexOf(Math.max(...totals.slice(free)), free) : 0;
+  const idx = Math.min(point?.idx ?? best, cols - 1);
   const layer = point?.layer ?? null;
-  const starts = addDays(data.last_day, (week - weeks + 1) * 7 - 6);
-  const value = money.whole(layer === null ? totals[week] : layers[layer][week]);
-  const day = `week of ${shortDay(starts)}`;
+  const value = money.whole(layer === null ? totals[idx] : layers[layer][idx]);
+  const day = labelFor(labels[idx], overviewBy);
 
   useLayoutEffect(() => {
-    // The line stops under the headline when it would run through it.
     const box = area.current.getBoundingClientRect();
     const words = headline.current.getBoundingClientRect();
-    const x = Math.min((week / (weeks - 1)) * box.width, box.width - 1);
+    const x = cols > 1 ? Math.min((idx / (cols - 1)) * box.width, box.width - 1) : box.width / 2;
     const blocked = phone || x < words.right - box.left + 30;
     line.current.firstChild.classList.toggle('boxed', blocked && !phone);
     line.current.style.transform = `translateX(${x}px)`;
     line.current.style.height = `${box.height - (blocked ? words.bottom - box.top + 16 : 0)}px`;
-  }, [week, weeks, phone, width, height, headline, data]);
+  }, [idx, cols, phone, width, height, headline, data]);
 
   useLayoutEffect(() => ground.highlight(layer), [layer]);
 
   const read = (event) => {
     const box = area.current.getBoundingClientRect();
-    const at = clamp(
-      Math.round(((event.clientX - box.left) / box.width) * (weeks - 1)),
-      0,
-      weeks - 1,
-    );
-    return { week: at, layer: ground.layerAt(at, event.clientY + scrollY) };
+    const at = clamp(Math.round(((event.clientX - box.left) / box.width) * (cols - 1)), 0, cols - 1);
+    return { idx: at, layer: ground.layerAt(at, event.clientY + scrollY) };
   };
   const openLayer = (event) => {
     if (event.nativeEvent.pointerType === 'touch') return;
@@ -139,11 +167,11 @@ function Weeks({ data, height, headline, children }) {
       style={{ height }}
       tabIndex={0}
       role="slider"
-      aria-label="Sales by week"
+      aria-label={`Sales by ${overviewBy}`}
       aria-valuemin={0}
-      aria-valuemax={weeks - 1}
-      aria-valuenow={week}
-      aria-valuetext={`Week of ${shortDay(starts)}, ${value}`}
+      aria-valuemax={cols - 1}
+      aria-valuenow={idx}
+      aria-valuetext={`${day}, ${value}`}
       onPointerMove={(event) => setPoint(read(event))}
       onPointerLeave={() => setPoint(null)}
       onClick={openLayer}
@@ -151,12 +179,12 @@ function Weeks({ data, height, headline, children }) {
         const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
         if (!step) return;
         event.preventDefault();
-        setPoint({ week: clamp(week + step, 0, weeks - 1), layer: null });
+        setPoint({ idx: clamp(idx + step, 0, cols - 1), layer: null });
       }}
     >
       {children}
       <div className="core" ref={line}>
-        <div className={`tip ${week < weeks * 0.45 ? 'to-left' : ''}`}>
+        <div className={`tip ${idx < cols * 0.45 ? 'to-left' : ''}`}>
           {layer === null ? day : `${data.layers[layer].name}, ${day}`}
           <b>{value}</b>
         </div>

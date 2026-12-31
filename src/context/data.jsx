@@ -33,6 +33,8 @@ export function DataProvider({ children }) {
   const [shopId, setShopId] = useState(() => localStorage.getItem(REMEMBERED_SHOP) || '');
   const [version, setVersion] = useState(0);
   const [syncing, setSyncing] = useState(false);
+  const [overviewBy, setOverviewBy] = useState('week');
+  const [demoRole, setDemoRole] = useState('admin');
 
   useEffect(() => {
     api.get('/auth/me').then(setUser, () => setUser(null));
@@ -96,22 +98,31 @@ export function DataProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({
-      user,
-      setUser,
-      signOut,
-      shops,
-      shop,
-      chooseShop,
-      version,
-      refresh,
-      syncNow,
-      syncing,
-      isManager: user?.role === 'manager' || user?.role === 'admin' || user?.provider === 'demo' || shop?.is_sample,
-      isAdmin: user?.role === 'admin' || user?.provider === 'demo' || shop?.is_sample,
-      money: moneyIn(shop?.currency ?? 'INR'),
-    }),
-    [user, signOut, shops, shop, chooseShop, version, refresh, syncNow, syncing],
+    () => {
+      const effectiveRole =
+        user?.provider === 'demo' || shop?.is_sample ? demoRole : user?.role || 'staff';
+      return {
+        user,
+        setUser,
+        signOut,
+        shops,
+        shop,
+        chooseShop,
+        version,
+        refresh,
+        syncNow,
+        syncing,
+        overviewBy,
+        setOverviewBy,
+        demoRole,
+        setDemoRole,
+        effectiveRole,
+        isManager: effectiveRole === 'manager' || effectiveRole === 'admin',
+        isAdmin: effectiveRole === 'admin',
+        money: moneyIn(shop?.currency ?? 'INR'),
+      };
+    },
+    [user, signOut, shops, shop, chooseShop, version, refresh, syncNow, syncing, overviewBy, demoRole],
   );
   return <DataContext value={value}>{children}</DataContext>;
 }

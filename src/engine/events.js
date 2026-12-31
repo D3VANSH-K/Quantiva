@@ -189,6 +189,8 @@ export function applyEvent(state, ev) {
       total: amount,
       unusual,
       recordedBy: by,
+      recordedByEmail: ev.email || '',
+      createdAt: ts,
       lines: [
         {
           productId: prod.id,
@@ -204,6 +206,28 @@ export function applyEvent(state, ev) {
     state.stockChanges.push({ productId: prod.id, change: -qty, stockAfter: prod.stock, reason: 'sold', by, at });
     updateUsual(state, prod);
     return sale;
+  }
+
+  if (type === 'sale.delete') {
+    const idx = state.sales.findIndex((s) => s.id === Number(payload.id));
+    if (idx < 0) return null;
+    const [removed] = state.sales.splice(idx, 1);
+    for (const line of removed.lines) {
+      const prod = state.products.find((p) => p.id === line.productId);
+      if (prod) {
+        prod.stock += line.quantity;
+        state.stockChanges.push({
+          productId: prod.id,
+          change: line.quantity,
+          stockAfter: prod.stock,
+          reason: 'sale undone',
+          by,
+          at,
+        });
+        updateUsual(state, prod);
+      }
+    }
+    return removed;
   }
 
   if (type === 'import.products') {

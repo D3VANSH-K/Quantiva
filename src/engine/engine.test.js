@@ -30,6 +30,29 @@ describe('conflict-safe event slips', () => {
     applyEvent(s, makeEvent('shop_1', 'product.restore', { id: 1 }));
     expect(getProducts(s).items).toHaveLength(1);
   });
+
+  it('undoes a mistaken sale and restores stock cleanly', () => {
+    const s = makeShop();
+    const sale = applyEvent(s, makeEvent('shop_1', 'sale.record', { productId: 1, quantity: 3, date: '2026-12-10', customer: 'Asha' }, { name: 'Dev', email: 'dev@example.com' }));
+    expect(s.products[0].stock).toBe(2);
+    applyEvent(s, makeEvent('shop_1', 'sale.delete', { id: sale.id }, { name: 'Dev', email: 'dev@example.com' }));
+    expect(s.sales).toHaveLength(0);
+    expect(s.products[0].stock).toBe(5);
+    expect(s.stockChanges.at(-1).reason).toBe('sale undone');
+  });
+});
+
+describe('overview granularity', () => {
+  it('groups Overview layers by day, week, month, and year', () => {
+    const s = makeShop();
+    applyEvent(s, makeEvent('shop_1', 'sale.record', { productId: 1, quantity: 2, date: '2026-12-10', customer: 'Asha' }));
+    for (const gran of ['day', 'week', 'month', 'year']) {
+      const ov = getOverview(s, gran);
+      expect(ov.granularity).toBe(gran);
+      expect(ov.total).toBe(1000);
+      expect(ov.layers[0].weeks.length).toBeGreaterThanOrEqual(2);
+    }
+  });
 });
 
 describe('analytics & forecasting', () => {

@@ -30,6 +30,7 @@ import { applyEvent, cloneState, emptyShopState, makeEvent, replayEvents } from 
 import { forecastTarget } from './forecasts';
 import { parseImportFile, previewImport } from './importer';
 import {
+  DELETE_SALE_MS,
   getOneProduct,
   getOneSale,
   getOverview,
@@ -477,7 +478,7 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
   if (!shop) throw new Error('No shop is open yet. Create one in Settings → Data.');
 
   // Overview / Insights / Forecast / Reports / Assistant
-  if (path === '/overview') return getOverview(shop);
+  if (path === '/overview') return getOverview(shop, params.get('by') || 'week');
   if (path === '/insights/performance') {
     const rawDays = params.get('days') || '364';
     return getPerformance(shop, {
@@ -589,10 +590,22 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
       discount: json.discount || 0,
       date: shopToday(shop),
     });
-    return { ...getOneSale(shop, sale.id), left: prod.stock };
+    return { ...getOneSale(shop, sale.id, currentUser), left: prod.stock };
   }
   const saleMatch = path.match(/^\/sales\/(\d+)$/);
-  if (saleMatch && method === 'GET') return getOneSale(shop, saleMatch[1]);
+  if (saleMatch && method === 'GET') return getOneSale(shop, saleMatch[1], currentUser);
+  if (saleMatch && method === 'DELETE') {
+    const sale = shop.sales.find((s) => s.id === Number(saleMatch[1]));
+    if (!sale) throw new Error("That sale isn't here any more.");
+    if (!currentUser || !sale.recordedByEmail || sale.recordedByEmail !== currentUser.email) {
+      throw new Error('Only the person who recorded this sale can delete it.');
+    }
+    if (!sale.createdAt || Date.now() - sale.createdAt > DELETE_SALE_MS) {
+      throw new Error('Sales can only be deleted within 15 minutes of being recorded.');
+    }
+    await recordChange(shop, 'sale.delete', { id: sale.id });
+    return null;
+  }
   if (path === '/customers' && method === 'GET') {
     const q = (params.get('search') || '').trim().toLowerCase();
     const seen = new Set();

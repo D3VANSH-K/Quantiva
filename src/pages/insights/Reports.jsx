@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import Icon from '../../components/Icon';
 import { Picker } from '../../components/Menu';
+import OwnerHint from '../../components/OwnerHint';
 import { LoadFailed, NothingYet, Title } from '../../components/Page';
 import { useApp, useData } from '../../context/data';
 import { useUi } from '../../context/ui';
@@ -178,7 +179,7 @@ export default function Reports() {
 }
 
 function Paper({ report, name, data }) {
-  const { money, shop } = useApp();
+  const { money, shop, isAdmin } = useApp();
   const { print, say } = useUi();
   const { lead, facts, rows, csv } = report.write(data, money);
   const [summary, setSummary] = useState(null);
@@ -270,6 +271,15 @@ function Paper({ report, name, data }) {
         <p className="quiet">
           Sum it up uses your own Gemini key to phrase the summary — without customer names.
         </p>
+      )}
+      {!data.gemini && !summary && isAdmin && (
+        <OwnerHint id="reports-gemini">
+          Tip: Add your own free Gemini key in{' '}
+          <Link to="/settings" className="underlined" style={{ fontWeight: 600 }}>
+            Settings
+          </Link>{' '}
+          to turn report bullets into short executive paragraphs (numbers stay verified from your records).
+        </OwnerHint>
       )}
       {body}
     </div>

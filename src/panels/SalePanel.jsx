@@ -1,8 +1,10 @@
+import Confirm from '../components/Confirm';
 import { Drawer } from '../components/Drawer';
 import Icon from '../components/Icon';
 import { LoadFailed } from '../components/Page';
 import { useApp, useData } from '../context/data';
 import { useUi } from '../context/ui';
+import { api } from '../lib/api';
 import { longDay } from '../lib/dates';
 import { count, customerName, plural } from '../lib/format';
 import Receipt from './Receipt';
@@ -10,23 +12,54 @@ import { usePanels } from './usePanels';
 
 export default function SalePanel({ id }) {
   const { data: sale, error } = useData(`/sales/${id}`);
-  const { money, shop } = useApp();
-  const { print } = useUi();
+  const { money, shop, refresh } = useApp();
+  const { openPanel, closeAll, print, say } = useUi();
   const panels = usePanels();
 
   if (!sale) return <Drawer title="Sale">{error && <LoadFailed error={error} />}</Drawer>;
+
+  const undoSale = () =>
+    openPanel({
+      kind: 'confirm',
+      label: 'Delete this sale?',
+      content: (
+        <Confirm
+          title="Delete this mistaken sale?"
+          text={`This removes invoice ${sale.number} and adds the sold items back to stock. Only you can delete it, within 15 minutes of recording.`}
+          yes="Delete sale"
+          no="Keep it"
+          onYes={async () => {
+            try {
+              await api.delete(`/sales/${sale.id}`);
+              closeAll();
+              refresh();
+              say(`Invoice ${sale.number} deleted and stock restored.`);
+            } catch (err) {
+              say(err.message);
+            }
+          }}
+        />
+      ),
+    });
 
   const single = sale.lines.length === 1;
   return (
     <Drawer
       title={single ? sale.product : plural(sale.lines.length, 'product')}
       foot={
-        <button
-          className="btn-main btn-big"
-          onClick={() => print(<Receipt sale={sale} shop={shop} money={money} />)}
-        >
-          Print receipt
-        </button>
+        <div style={{ display: 'grid', gap: 10 }}>
+          <button
+            className="btn-main btn-big"
+            onClick={() => print(<Receipt sale={sale} shop={shop} money={money} />)}
+          >
+            Print receipt
+          </button>
+          {sale.can_delete && (
+            <button className="btn-line btn-line-danger btn-big" onClick={undoSale}>
+              Delete sale ({sale.delete_minutes_left} min left)
+            </button>
+          )}
+        </div>
       }
     >
       <p className="sale-intro quiet">

@@ -5,6 +5,7 @@ import Confirm from '../../components/Confirm';
 import { Field, SelectField } from '../../components/Drawer';
 import Icon from '../../components/Icon';
 import { MenuAction, Picker } from '../../components/Menu';
+import OwnerHint from '../../components/OwnerHint';
 import { useApp, useData } from '../../context/data';
 import { useUi } from '../../context/ui';
 import { api } from '../../lib/api';
@@ -20,16 +21,57 @@ const ROLES = [
 const roleName = (role) => ROLES.find((r) => r.value === role)?.text || 'Staff';
 
 export default function TeamSettings() {
-  const { shop } = useApp();
+  const { shop, user, demoRole, setDemoRole, isAdmin } = useApp();
   const { data } = useData('/team');
   if (!data) return <SettingsPage title="Team" />;
   const { members } = data;
   const inviteLink = shop?.drive_folder_id
     ? `${location.origin}${location.pathname}#/join/${shop.drive_folder_id}/${shop.invite_code}`
     : '';
+  const isDemo = user?.provider === 'demo' || shop?.is_sample;
 
   return (
     <SettingsPage title="Team">
+      {!shop?.drive_connected && (
+        <OwnerHint id="team-drive-notice" dismissible={false}>
+          {isAdmin ? (
+            <>
+              <b>Google Drive is not connected for this shop.</b> To share this shop automatically
+              and sync changes across devices, sign in with Google and create a shop (one-time
+              Client ID setup is under <b>Settings → General</b>).
+            </>
+          ) : (
+            <>
+              Ask the shop owner to connect Google Drive so updates sync across everyone&rsquo;s
+              devices.
+            </>
+          )}
+        </OwnerHint>
+      )}
+      {isDemo && (
+        <Setting
+          title="Preview roles"
+          note="See how Quantiva looks to an Owner, Manager, or Staff member right inside Demo mode."
+        >
+          <div className="switch" style={{ maxWidth: 360 }}>
+            {ROLES.map((r) => (
+              <button
+                key={r.value}
+                type="button"
+                className={demoRole === r.value ? 'on' : ''}
+                aria-pressed={demoRole === r.value}
+                style={{
+                  background: demoRole === r.value ? 'var(--pop)' : 'transparent',
+                  borderRadius: 11,
+                }}
+                onClick={() => setDemoRole(r.value)}
+              >
+                {r.text}
+              </button>
+            ))}
+          </div>
+        </Setting>
+      )}
       <Setting title="Invite someone" note="Shares the shop folder automatically and assigns their role — no need to open Google Drive.">
         <InviteForm inviteLink={inviteLink} inviteCode={shop?.invite_code} />
       </Setting>

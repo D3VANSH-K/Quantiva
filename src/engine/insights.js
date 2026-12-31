@@ -75,30 +75,79 @@ function cmpUrgency(a, b) {
   return ua[0] - ub[0] || ua[1] - ub[1];
 }
 
-export function getOverview(shop) {
+export function getOverview(shop, granularity = 'week') {
   const last = asOfDay(shop);
-  const first = shiftDays(last, -(WEEKS * 7 - 1));
+  const gran = ['day', 'week', 'month', 'year'].includes(granularity) ? granularity : 'week';
   const cats = getCategories(shop);
   const cm = catMap(shop);
   const pm = prodMap(shop);
-  const layers = Array.from({ length: OTHER_STYLE + 1 }, () => Array(WEEKS).fill(0));
   const months = new Map();
   const totals = new Map();
 
+  // Build ordered bucket keys based on chosen granularity
+  let bucketKeys = [];
+  let keyOf;
+  if (gran === 'day') {
+    const firstDay = shiftDays(last, -27);
+    bucketKeys = Array.from({ length: 28 }, (_, i) => shiftDays(firstDay, i));
+    keyOf = (date) => date;
+  } else if (gran === 'week') {
+    const firstDay = shiftDays(last, -(WEEKS * 7 - 1));
+    bucketKeys = Array.from({ length: WEEKS }, (_, i) => shiftDays(firstDay, i * 7));
+    keyOf = (date) => {
+      const idx = Math.floor((Date.parse(date) - Date.parse(firstDay)) / (7 * 86_400_000));
+      return idx >= 0 && idx < WEEKS ? bucketKeys[idx] : null;
+    };
+  } else if (gran === 'month') {
+    const set = new Set();
+    for (const s of shop.sales) {
+      if (s.date <= last) set.add(s.date.slice(0, 7));
+    }
+    bucketKeys = [...set].sort().slice(-13);
+    keyOf = (date) => date.slice(0, 7);
+  } else {
+    const set = new Set();
+    for (const s of shop.sales) {
+      if (s.date <= last) set.add(s.date.slice(0, 4));
+    }
+    bucketKeys = [...set].sort();
+    keyOf = (date) => date.slice(0, 4);
+  }
+
+  // Ensure at least 2 points so the SVG stacked layers always draw cleanly
+  const first =
+    gran === 'day'
+      ? bucketKeys[0]
+      : gran === 'week'
+        ? bucketKeys[0]
+        : gran === 'month' && bucketKeys.length
+          ? `${bucketKeys[0]}-01`
+          : gran === 'year' && bucketKeys.length
+            ? `${bucketKeys[0]}-01-01`
+            : shiftDays(last, -(WEEKS * 7 - 1));
+  const keyIndex = new Map(bucketKeys.map((k, i) => [k, i]));
+  const numBuckets = Math.max(2, bucketKeys.length);
+  const layers = Array.from({ length: OTHER_STYLE + 1 }, () => Array(numBuckets).fill(0));
+
   for (const sale of shop.sales) {
     if (sale.date < first || sale.date > last) continue;
-    const weekIdx = Math.floor((Date.parse(sale.date) - Date.parse(first)) / (7 * 86_400_000));
-    if (weekIdx < 0 || weekIdx >= WEEKS) continue;
+    const k = keyOf(sale.date);
+    const bIdx = k ? keyIndex.get(k) : undefined;
+    if (bIdx === undefined) continue;
     const ym = sale.date.slice(0, 7);
     for (const line of sale.lines) {
       const prod = pm.get(line.productId);
       if (!prod) continue;
       const cat = cm.get(prod.categoryId);
       const style = cat ? cat.style : OTHER_STYLE;
-      layers[style][weekIdx] += line.amount;
+      layers[style][bIdx] += line.amount;
       months.set(ym, (months.get(ym) || 0) + line.amount);
       totals.set(prod.id, (totals.get(prod.id) || 0) + line.amount);
     }
+  }
+  if (bucketKeys.length === 1) {
+    for (const arr of layers) arr[1] = arr[0];
+    bucketKeys.push(bucketKeys[0]);
   }
 
   const sharing = cats.filter((c) => c.style === OTHER_STYLE);
@@ -115,9 +164,11 @@ export function getOverview(shop) {
     .map((p) => ({ id: p.id, name: p.name, stock: p.stock, minimum: p.minimum }));
 
   return {
+    granularity: gran,
+    labels: bucketKeys,
     first_day: first,
     last_day: last,
-    total: round2(sum(layers.flat())),
+    total: round2(sum(layers.flat()) / (bucketKeys.length === 2 && bucketKeys[0] === bucketKeys[1] ? 2 : 1)),
     months: [...months.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([month, sales]) => ({ month, sales: round2(sales) })),
     layers: layers.map((weeks, style) => ({
       name:
@@ -256,16 +307,26 @@ export function getSales(shop, { search = '', start = '', end = '', unusual = fa
   return { count: matched.length, total, days, items: slice.map((s) => saleSummary(s, pm)), rawMatched: matched };
 }
 
-export function getOneSale(shop, saleId) {
+export const DELETE_SALE_MS = 15 * 60 * 1000;
+
+export function getOneSale(shop, saleId, user = null) {
   const sale = shop.sales.find((s) => s.id === Number(saleId));
   if (!sale) return null;
   const pm = prodMap(shop);
   const hasAllCosts = sale.lines.every((l) => l.cost !== null && l.cost !== undefined);
   const profit = hasAllCosts ? round2(sum(sale.lines.map((l) => l.amount - l.cost))) : null;
+  const isOwnerOfSale = Boolean(
+    user && sale.createdAt && sale.recordedByEmail && sale.recordedByEmail === user.email,
+  );
+  const elapsed = sale.createdAt ? Date.now() - sale.createdAt : Infinity;
+  const canDelete = isOwnerOfSale && elapsed >= 0 && elapsed <= DELETE_SALE_MS;
+  const minutesLeft = canDelete ? Math.max(1, Math.ceil((DELETE_SALE_MS - elapsed) / 60_000)) : 0;
   return {
     ...saleSummary(sale, pm),
     profit,
     recorded_by: sale.recordedBy,
+    can_delete: canDelete,
+    delete_minutes_left: minutesLeft,
     lines: sale.lines.map((l) => {
       const prod = pm.get(l.productId);
       return {
