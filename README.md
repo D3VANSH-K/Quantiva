@@ -2,6 +2,8 @@
 
 Inventory, sales tracking, and demand forecasting for small shops — running entirely in the browser with zero server to maintain.
 
+**Live site:** [quantiva-app.pages.dev](https://quantiva-app.pages.dev)
+
 ## Highlights
 
 - **No server required:** Works offline-first using IndexedDB and optional Google Drive sync (`slips/` append-only log + `savepoints/` snapshots so multiple teammates can work without overwriting each other's changes).
