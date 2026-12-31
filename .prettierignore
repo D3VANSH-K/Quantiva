@@ -1,2 +1,6 @@
 dist
 package-lock.json
+public/sample/sample.json
+ml/quantiva_model.json
+ml/stress_test_results.json
+src/data/forecast-model.json

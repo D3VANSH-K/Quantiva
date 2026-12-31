@@ -33,7 +33,9 @@ export default function SignIn() {
     setError('');
     const clientId = await getGoogleClientId();
     if (!clientId) {
-      setError("Google Sign-In isn't enabled on this link yet. Click Try demo to explore Quantiva.");
+      setError(
+        "Google Sign-In isn't enabled on this link yet. Click Try demo to explore Quantiva.",
+      );
       return;
     }
     setBusy(true);
@@ -54,13 +56,15 @@ export default function SignIn() {
       <div className="arrive">
         <h1>Know what you&rsquo;re standing on.</h1>
         <p className="subtitle">
-          Stock, sales, and demand forecasts — privately synced with Google Drive, with no server to manage.
+          Stock, sales, and demand forecasts — privately synced with Google Drive, with no server to
+          manage.
         </p>
       </div>
       <form className="arrive late-1" onSubmit={(e) => e.preventDefault()}>
         <h2>Welcome</h2>
         <p className="quiet" style={{ marginTop: 8 }}>
-          Continue with Google to start or join a shop, or jump straight into an interactive workspace.
+          Continue with Google to start or join a shop, or jump straight into an interactive
+          workspace.
         </p>
         <div style={{ display: 'grid', gap: 12, marginTop: 24 }}>
           <button type="button" className="btn-main btn-big" disabled={busy} onClick={google}>
@@ -75,6 +79,26 @@ export default function SignIn() {
             {error}
           </p>
         )}
+        <p
+          className="quiet"
+          style={{
+            marginTop: 20,
+            paddingTop: 14,
+            borderTop: '1px solid var(--rule)',
+            fontSize: 13.5,
+            display: 'flex',
+            justifyContent: 'center',
+            gap: 14,
+          }}
+        >
+          <a className="underlined" href="./privacy.html">
+            Privacy Policy
+          </a>
+          <span aria-hidden="true">·</span>
+          <a className="underlined" href="./terms.html">
+            Terms of Service
+          </a>
+        </p>
       </form>
     </div>
   );
@@ -197,15 +221,16 @@ export function Onboarding() {
       <div className="arrive">
         <h1>Welcome, {firstName}.</h1>
         <p className="subtitle">
-          Bring in your own shop records, or explore Quantiva first with a real retail sample dataset.
-          If a shop owner invited you, paste their invite link to jump straight in.
+          Bring in your own shop records, or explore Quantiva first with a real retail sample
+          dataset. If a shop owner invited you, paste their invite link to jump straight in.
         </p>
       </div>
       {mode === 'choose' ? (
         <div className="sign-in-card arrive late-1">
           <h2>Set up your workspace</h2>
           <p className="quiet" style={{ marginTop: 6 }}>
-            Everything stays in your browser and your own Google Drive — no extra server or account needed.
+            Everything stays in your browser and your own Google Drive — no extra server or account
+            needed.
           </p>
           <div style={{ display: 'grid', gap: 12, marginTop: 22 }}>
             <button
@@ -219,12 +244,7 @@ export function Onboarding() {
             >
               Upload your dataset
             </button>
-            <button
-              type="button"
-              className="btn-line btn-big"
-              disabled={busy}
-              onClick={trySample}
-            >
+            <button type="button" className="btn-line btn-big" disabled={busy} onClick={trySample}>
               {busy ? 'Loading sample…' : 'Explore sample shop'}
             </button>
           </div>
@@ -412,7 +432,9 @@ export function JoinShop() {
       <b className="brand">Quantiva</b>
       <div className="arrive">
         <h1>You&rsquo;ve been invited to a shop.</h1>
-        <p className="subtitle">Continue with the Google account the owner shared the shop with to open it right away.</p>
+        <p className="subtitle">
+          Continue with the Google account the owner shared the shop with to open it right away.
+        </p>
       </div>
       <div className="sign-in-card arrive late-1">
         <button className="btn-main btn-big" disabled={busy} onClick={accept}>

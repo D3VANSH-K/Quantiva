@@ -72,7 +72,8 @@ export default function Performance() {
   const kept = percent(sum(categories.map((c) => c.profit)), known);
   const rangeText = RANGES.find((r) => r.value === days).text;
   const groupText = GROUPS.find((g) => g.value === groupBy).text;
-  const menu = (label, content) => (e) => openPanel({ kind: 'menu', label, anchor: e.currentTarget, content });
+  const menu = (label, content) => (e) =>
+    openPanel({ kind: 'menu', label, anchor: e.currentTarget, content });
 
   return (
     <>
@@ -87,7 +88,10 @@ export default function Performance() {
             <button
               className="underlined"
               style={{ fontWeight: 600 }}
-              onClick={menu('Group by', <Picker value={groupBy} options={GROUPS} onPick={(v) => set({ group: v })} />)}
+              onClick={menu(
+                'Group by',
+                <Picker value={groupBy} options={GROUPS} onPick={(v) => set({ group: v })} />,
+              )}
             >
               {groupText}
             </button>{' '}
@@ -95,18 +99,28 @@ export default function Performance() {
             <button
               className="underlined"
               style={{ fontWeight: 600 }}
-              onClick={menu('Time range', <Picker value={days} options={RANGES} onPick={(v) => set({ days: v })} />)}
+              onClick={menu(
+                'Time range',
+                <Picker value={days} options={RANGES} onPick={(v) => set({ days: v })} />,
+              )}
             >
               {rangeText}
             </button>
-            .{narrow ? ' The coloured part is profit.' : ' Patterned top is profit, rock below is cost.'}
+            .
+            {narrow
+              ? ' The coloured part is profit.'
+              : ' Patterned top is profit, rock below is cost.'}
             {shop.is_sample && ' Demo costs are estimates.'}
           </p>
         </div>
         <InsightTabs />
       </div>
       {known > 0 &&
-        (narrow ? <Bars categories={categories} /> : <Columns categories={categories} groupBy={groupBy} />)}
+        (narrow ? (
+          <Bars categories={categories} />
+        ) : (
+          <Columns categories={categories} groupBy={groupBy} />
+        ))}
       <div className="rock">
         <div className="two-columns">
           <Earners title="Earns the most" products={data.best} />
@@ -241,7 +255,8 @@ function Column({ category, x, width, rise, first, groupBy, svgHeight }) {
 
   const open = () => {
     if (groupBy === 'category') navigate(`/products?category=${ids.join(',')}`);
-    else if (groupBy === 'customer' && name !== 'Walk-in') navigate(`/sales?search=${encodeURIComponent(name)}`);
+    else if (groupBy === 'customer' && name !== 'Walk-in')
+      navigate(`/sales?search=${encodeURIComponent(name)}`);
     else if (groupBy === 'product') panels.product(Number(category.id));
   };
 

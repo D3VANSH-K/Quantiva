@@ -98,35 +98,45 @@ export function DataProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(
-    () => {
-      const effectiveRole =
-        user?.provider === 'demo' || shop?.is_sample ? demoRole : user?.role || 'staff';
-      return {
-        user,
-        setUser,
-        signOut,
-        shops,
-        shop,
-        chooseShop,
-        version,
-        refresh,
-        syncNow,
-        syncing,
-        overviewBy,
-        setOverviewBy,
-        overviewRange,
-        setOverviewRange,
-        demoRole,
-        setDemoRole,
-        effectiveRole,
-        isManager: effectiveRole === 'manager' || effectiveRole === 'admin',
-        isAdmin: effectiveRole === 'admin',
-        money: moneyIn(shop?.currency ?? 'INR'),
-      };
-    },
-    [user, signOut, shops, shop, chooseShop, version, refresh, syncNow, syncing, overviewBy, overviewRange, demoRole],
-  );
+  const value = useMemo(() => {
+    const effectiveRole =
+      user?.provider === 'demo' || shop?.is_sample ? demoRole : user?.role || 'staff';
+    return {
+      user,
+      setUser,
+      signOut,
+      shops,
+      shop,
+      chooseShop,
+      version,
+      refresh,
+      syncNow,
+      syncing,
+      overviewBy,
+      setOverviewBy,
+      overviewRange,
+      setOverviewRange,
+      demoRole,
+      setDemoRole,
+      effectiveRole,
+      isManager: effectiveRole === 'manager' || effectiveRole === 'admin',
+      isAdmin: effectiveRole === 'admin',
+      money: moneyIn(shop?.currency ?? 'INR'),
+    };
+  }, [
+    user,
+    signOut,
+    shops,
+    shop,
+    chooseShop,
+    version,
+    refresh,
+    syncNow,
+    syncing,
+    overviewBy,
+    overviewRange,
+    demoRole,
+  ]);
   return <DataContext value={value}>{children}</DataContext>;
 }
 

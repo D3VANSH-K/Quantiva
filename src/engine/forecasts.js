@@ -186,7 +186,19 @@ export function buildDailyMatrix(shop, asOfDay) {
       }
     }
   }
-  return { firstDay, span, asOfDay, shopUnits, shopRevenue, byProduct, byProductRev, byCategory, catRevenue, byCustomer, byCustomerRev };
+  return {
+    firstDay,
+    span,
+    asOfDay,
+    shopUnits,
+    shopRevenue,
+    byProduct,
+    byProductRev,
+    byCategory,
+    catRevenue,
+    byCustomer,
+    byCustomerRev,
+  };
 }
 
 function liveBacktest(series, refShop, cfg, horizon) {
@@ -205,7 +217,12 @@ function liveBacktest(series, refShop, cfg, horizon) {
     const pastRef = refShop.slice(0, cut);
     if (firstBusyOffset(pastRef) < MIN_HISTORY) break;
     const actual = sum(series.slice(cut, endIdx));
-    const predMod = Math.max(0, ewma(past.slice(-cfg.window_days), cfg.alpha) * seasonalLift(pastRef, horizon, cfg.seasonal_shrink) * horizon);
+    const predMod = Math.max(
+      0,
+      ewma(past.slice(-cfg.window_days), cfg.alpha) *
+        seasonalLift(pastRef, horizon, cfg.seasonal_shrink) *
+        horizon,
+    );
     const baseWindow = past.slice(Math.max(0, past.length - 56));
     const predBase = (sum(baseWindow) / Math.max(1, baseWindow.length)) * horizon;
     modErr += Math.abs(actual - predMod);
@@ -258,7 +275,10 @@ function predictSeries(series, refShop, modelKey, days, granularity, asOfDay, is
   // Widen range modestly for longer horizons (12 weeks / 12 months)
   const stretch = days > 30 ? Math.min(1.35, 1 + (days - 30) / 1000) : 1;
   const low = method === 'model' ? Math.max(0, Math.round(expected * (mult.low / stretch))) : null;
-  const high = method === 'model' ? Math.max(Math.round(expected), Math.round(expected * (mult.high * stretch))) : null;
+  const high =
+    method === 'model'
+      ? Math.max(Math.round(expected), Math.round(expected * (mult.high * stretch)))
+      : null;
 
   let check = null;
   if (days <= 30 && series.length > days + MIN_HISTORY) {
@@ -309,7 +329,9 @@ function predictSeries(series, refShop, modelKey, days, granularity, asOfDay, is
     method,
     note,
     buckets,
-    history: Array.from(series.slice(Math.max(0, series.length - 56)), (v) => Math.round(sanitize(v))),
+    history: Array.from(series.slice(Math.max(0, series.length - 56)), (v) =>
+      Math.round(sanitize(v)),
+    ),
     check,
     usual_error: usualError,
     accuracy,
@@ -342,7 +364,9 @@ export function forecastTarget(
   }
   if (scope === 'category') {
     const cat = shop.categories.find((c) => c.id === Number(targetId));
-    const series = (met === 'revenue' ? mat.catRevenue : mat.byCategory).get(Number(targetId)) || new Float64Array(mat.span);
+    const series =
+      (met === 'revenue' ? mat.catRevenue : mat.byCategory).get(Number(targetId)) ||
+      new Float64Array(mat.span);
     const ref = met === 'revenue' ? mat.shopRevenue : mat.shopUnits;
     const key = met === 'revenue' ? 'category_revenue' : 'category_units';
     return {
@@ -350,12 +374,20 @@ export function forecastTarget(
       last_day: asOfDay,
       scope: 'category',
       metric: met,
-      target: { id: cat?.id, name: cat?.name || 'Category', style: cat?.style ?? 1, stock: null, minimum: null },
+      target: {
+        id: cat?.id,
+        name: cat?.name || 'Category',
+        style: cat?.style ?? 1,
+        stock: null,
+        minimum: null,
+      },
     };
   }
   if (scope === 'customer') {
     const name = String(targetId || '');
-    const series = (met === 'revenue' ? mat.byCustomerRev : mat.byCustomer).get(name) || new Float64Array(mat.span);
+    const series =
+      (met === 'revenue' ? mat.byCustomerRev : mat.byCustomer).get(name) ||
+      new Float64Array(mat.span);
     const ref = met === 'revenue' ? mat.shopRevenue : mat.shopUnits;
     return {
       ...predictSeries(series, ref, 'product_units', safeDays, gran, asOfDay, false),
@@ -366,8 +398,10 @@ export function forecastTarget(
     };
   }
   const prod = shop.products.find((p) => p.id === Number(targetId));
-  const series = (met === 'revenue' ? mat.byProductRev : mat.byProduct).get(Number(targetId)) || new Float64Array(mat.span);
-  const style = prod ? shop.categories.find((c) => c.id === prod.categoryId)?.style ?? 0 : 0;
+  const series =
+    (met === 'revenue' ? mat.byProductRev : mat.byProduct).get(Number(targetId)) ||
+    new Float64Array(mat.span);
+  const style = prod ? (shop.categories.find((c) => c.id === prod.categoryId)?.style ?? 0) : 0;
   return {
     ...predictSeries(series, mat.shopUnits, 'product_units', safeDays, gran, asOfDay, isSample),
     last_day: asOfDay,

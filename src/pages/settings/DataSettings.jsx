@@ -42,7 +42,10 @@ export default function DataSettings() {
       <Setting title="Bring in a file" note="CSV file with your products or past sales.">
         <DropZone />
       </Setting>
-      <Setting title="Sample & cleanup" note="Remove the demo shop, bring it back, or delete this shop.">
+      <Setting
+        title="Sample & cleanup"
+        note="Remove the demo shop, bring it back, or delete this shop."
+      >
         <StartOver />
       </Setting>
     </SettingsPage>
@@ -54,7 +57,8 @@ function CurrentShop() {
   const { data } = useData('/overview');
   const { openPanel, say } = useUi();
   const newShop = () => openPanel({ kind: 'drawer', label: 'New shop', content: <ShopForm /> });
-  const joinShop = () => openPanel({ kind: 'drawer', label: 'Join a shop', content: <JoinShopDrawer /> });
+  const joinShop = () =>
+    openPanel({ kind: 'drawer', label: 'Join a shop', content: <JoinShopDrawer /> });
   const choose = (id) => {
     if (id === shop.id) return;
     chooseShop(id);
@@ -132,7 +136,9 @@ function CurrentShop() {
               <b>{monthAndYear(shop.first_sale)}</b> to {monthAndYear(shop.last_sale)}
             </span>
           )}
-          {shop.conflicts > 0 && <span className="alert">{plural(shop.conflicts, 'sync conflict')}</span>}
+          {shop.conflicts > 0 && (
+            <span className="alert">{plural(shop.conflicts, 'sync conflict')}</span>
+          )}
         </div>
         {shop.is_sample && (
           <p className="quiet shop-source">
@@ -215,11 +221,16 @@ function SavePoints() {
                 {cp.auto && <span className="quiet"> (auto)</span>}
                 <br />
                 <span className="quiet" style={{ fontSize: 14 }}>
-                  {cp.createdAt.slice(0, 16).replace('T', ' ')} · {plural(cp.productsCount, 'product')}, {plural(cp.salesCount, 'sale')}
+                  {cp.createdAt.slice(0, 16).replace('T', ' ')} ·{' '}
+                  {plural(cp.productsCount, 'product')}, {plural(cp.salesCount, 'sale')}
                 </span>
               </span>
               <span className="line-up" style={{ gap: 10 }}>
-                <button className="btn-line" style={{ height: 36, fontSize: 14 }} onClick={() => restore(cp)}>
+                <button
+                  className="btn-line"
+                  style={{ height: 36, fontSize: 14 }}
+                  onClick={() => restore(cp)}
+                >
                   Restore
                 </button>
                 <button
@@ -338,7 +349,9 @@ function StartOver() {
     <>
       <div className="line-up wraps start-over">
         <span className="grow">
-          {hasSample ? 'Reset the demo shop to its original data.' : 'Bring back the demo shop to test features safely.'}
+          {hasSample
+            ? 'Reset the demo shop to its original data.'
+            : 'Bring back the demo shop to test features safely.'}
         </span>
         <button
           className="btn-line"

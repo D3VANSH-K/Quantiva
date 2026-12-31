@@ -56,12 +56,7 @@ export default function DatePicker({ filters, onPick }) {
         ))}
       </div>
       <div className="calendar-month">
-        <CalendarHeader
-          month={month}
-          minDate={minDate}
-          maxDate={today}
-          onChange={setMonth}
-        />
+        <CalendarHeader month={month} minDate={minDate} maxDate={today} onChange={setMonth} />
         <div className="days">
           {[...'MTWTFSS'].map((letter, i) => (
             <i key={i}>{letter}</i>

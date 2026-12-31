@@ -186,7 +186,9 @@ export async function createSavepoint(shopId, label, { auto = false } = {}) {
   const cp = {
     id: uid('cp'),
     shopId: shop.id,
-    label: String(label || (auto ? 'Automatic save point' : 'Save point')).trim().slice(0, 80),
+    label: String(label || (auto ? 'Automatic save point' : 'Save point'))
+      .trim()
+      .slice(0, 80),
     auto,
     createdAt: new Date().toISOString(),
     by: currentUser?.name || 'Owner',
@@ -203,7 +205,15 @@ export async function createSavepoint(shopId, label, { auto = false } = {}) {
       // kept locally
     }
   }
-  return { id: cp.id, label: cp.label, auto: cp.auto, createdAt: cp.createdAt, by: cp.by, productsCount: cp.productsCount, salesCount: cp.salesCount };
+  return {
+    id: cp.id,
+    label: cp.label,
+    auto: cp.auto,
+    createdAt: cp.createdAt,
+    by: cp.by,
+    productsCount: cp.productsCount,
+    salesCount: cp.salesCount,
+  };
 }
 
 export async function listSavepoints(shopId) {
@@ -329,7 +339,9 @@ export async function joinShopByInvite(rawCodeOrFolderId, codeInput = '') {
     throw new Error('Sign in with Google first to join a shared shop.');
   }
   const folderId = String(rawCodeOrFolderId || '').trim();
-  const code = String(codeInput || '').trim().toUpperCase();
+  const code = String(codeInput || '')
+    .trim()
+    .toUpperCase();
   const remote = await openDriveShopByFolderId(folderId);
   if (remote.inviteCode && code && remote.inviteCode.toUpperCase() !== code) {
     throw new Error("That invite code doesn't match this shop.");
@@ -376,12 +388,16 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
   }
   if (path === '/auth/profile' && method === 'PUT') {
     if (!currentUser) throw new Error('Not signed in');
-    const name = String(json?.name || '').trim().slice(0, 80);
+    const name = String(json?.name || '')
+      .trim()
+      .slice(0, 80);
     if (!name) throw new Error('Your name cannot be empty.');
     currentUser = {
       ...currentUser,
       name,
-      phone: String(json?.phone || '').trim().slice(0, 40),
+      phone: String(json?.phone || '')
+        .trim()
+        .slice(0, 40),
     };
     await setMeta('current_user', currentUser);
     // Keep display name updated inside active shop roster too
@@ -422,7 +438,15 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
     const id = uid('shop');
     const code = inviteCode();
     const team = currentUser?.email
-      ? [{ id: currentUser.id, email: currentUser.email, name: currentUser.name, role: 'admin', addedAt: new Date().toISOString() }]
+      ? [
+          {
+            id: currentUser.id,
+            email: currentUser.email,
+            name: currentUser.name,
+            role: 'admin',
+            addedAt: new Date().toISOString(),
+          },
+        ]
       : [];
     const created = emptyShopState({
       id,
@@ -511,7 +535,8 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
   // Imports
   if (path === '/shops/import/check' && method === 'POST') {
     const newShop = params.get('new_shop') === 'true';
-    const target = newShop || !shop ? emptyShopState({ id: 'tmp', name: 'tmp', currency: 'INR' }) : shop;
+    const target =
+      newShop || !shop ? emptyShopState({ id: 'tmp', name: 'tmp', currency: 'INR' }) : shop;
     const maxDate = shopToday(target);
     const parsed = await parseImportFile(file, maxDate);
     return previewImport(target, parsed);
@@ -524,10 +549,21 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
     if (shop.products.length || shop.sales.length) {
       await createSavepoint(shop.id, `Before importing ${file.name}`, { auto: true });
     }
-    const res = await recordChange(shop, parsed.kind === 'products' ? 'import.products' : 'import.sales', {
-      rows: parsed.rows,
-    });
-    return { kind: parsed.kind, skipped: parsed.skipped, already_here: res.alreadyHere || 0, new_products: res.newProducts || 0, added: res.added || 0, updated: res.updated || 0 };
+    const res = await recordChange(
+      shop,
+      parsed.kind === 'products' ? 'import.products' : 'import.sales',
+      {
+        rows: parsed.rows,
+      },
+    );
+    return {
+      kind: parsed.kind,
+      skipped: parsed.skipped,
+      already_here: res.alreadyHere || 0,
+      new_products: res.newProducts || 0,
+      added: res.added || 0,
+      updated: res.updated || 0,
+    };
   }
 
   if (!shop) throw new Error('No shop is open yet. Create one in Settings → Data.');
@@ -556,7 +592,8 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
     const days = Number(params.get('days') || 14);
     const scope = params.get('scope') || (fcMatch[1] === 'all' ? 'shop' : 'product');
     const metric = params.get('metric') || 'units';
-    const granularity = params.get('granularity') || (days > 180 ? 'month' : days > 45 ? 'week' : 'day');
+    const granularity =
+      params.get('granularity') || (days > 180 ? 'month' : days > 45 ? 'week' : 'day');
     const rawTarget = decodeURIComponent(fcMatch[1]);
     const targetId = scope === 'shop' ? null : scope === 'customer' ? rawTarget : Number(rawTarget);
     const asOf = shop.sales.length ? getOverview(shop).last_day : shopToday(shop);
@@ -583,7 +620,11 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
   if (prodMatch && method === 'PUT') {
     const id = Number(prodMatch[1]);
     const name = String(json?.name || '').trim();
-    if (shop.products.some((p) => !p.deletedAt && p.id !== id && p.name.toLowerCase() === name.toLowerCase())) {
+    if (
+      shop.products.some(
+        (p) => !p.deletedAt && p.id !== id && p.name.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
       const err = new Error('You already have a product with this name.');
       err.status = 409;
       throw err;
@@ -634,7 +675,16 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
     for (const s of res.rawMatched) {
       for (const l of s.lines) {
         const p = pm.get(l.productId);
-        rows.push([s.date, s.number, s.customer, p?.sku || '', p?.name || '', l.quantity, l.price, l.amount]);
+        rows.push([
+          s.date,
+          s.number,
+          s.customer,
+          p?.sku || '',
+          p?.name || '',
+          l.quantity,
+          l.price,
+          l.amount,
+        ]);
       }
     }
     return new Blob(['\ufeff', toCsv(rows)], { type: 'text/csv;charset=utf-8' });
@@ -688,9 +738,12 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
     return { members: shop.team || [], waiting: [] };
   }
   if (path === '/team/invite' && method === 'POST') {
-    const email = String(json?.email || '').trim().toLowerCase();
+    const email = String(json?.email || '')
+      .trim()
+      .toLowerCase();
     const role = json?.role || 'staff';
-    if (!email || !/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter a valid Google email address.');
+    if (!email || !/^\S+@\S+\.\S+$/.test(email))
+      throw new Error('Enter a valid Google email address.');
     await recordChange(shop, 'team.add', { email, name: json?.name || email.split('@')[0], role });
     const dm = driveMeta.get(shop.id);
     let shared = false;
@@ -706,14 +759,27 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
       });
       shared = true;
     }
-    return { members: shop.team, shared, inviteLink: dm?.driveFolderId ? `${location.origin}${location.pathname}#/join/${dm.driveFolderId}/${shop.inviteCode}` : '' };
+    return {
+      members: shop.team,
+      shared,
+      inviteLink: dm?.driveFolderId
+        ? `${location.origin}${location.pathname}#/join/${dm.driveFolderId}/${shop.inviteCode}`
+        : '',
+    };
   }
   const teamRole = path.match(/^\/team\/([^/]+)\/role$/);
   if (teamRole && method === 'PUT') {
     await recordChange(shop, 'team.role', { id: teamRole[1], role: json.role });
     const dm = driveMeta.get(shop.id);
     if (dm?.driveFolderId && hasActiveToken()) {
-      await updateDriveManifest(dm, { id: shop.id, name: shop.name, currency: shop.currency, ownerEmail: shop.ownerEmail, inviteCode: shop.inviteCode, team: shop.team }).catch(() => {});
+      await updateDriveManifest(dm, {
+        id: shop.id,
+        name: shop.name,
+        currency: shop.currency,
+        ownerEmail: shop.ownerEmail,
+        inviteCode: shop.inviteCode,
+        team: shop.team,
+      }).catch(() => {});
     }
     return { ok: true };
   }
@@ -722,7 +788,14 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
     await recordChange(shop, 'team.remove', { id: teamDel[1] });
     const dm = driveMeta.get(shop.id);
     if (dm?.driveFolderId && hasActiveToken()) {
-      await updateDriveManifest(dm, { id: shop.id, name: shop.name, currency: shop.currency, ownerEmail: shop.ownerEmail, inviteCode: shop.inviteCode, team: shop.team }).catch(() => {});
+      await updateDriveManifest(dm, {
+        id: shop.id,
+        name: shop.name,
+        currency: shop.currency,
+        ownerEmail: shop.ownerEmail,
+        inviteCode: shop.inviteCode,
+        team: shop.team,
+      }).catch(() => {});
     }
     return null;
   }

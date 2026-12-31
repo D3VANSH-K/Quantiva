@@ -37,7 +37,10 @@ export function cloneState(state) {
 }
 
 function getOrCreateCategory(state, name) {
-  const clean = String(name || 'Uncategorised').trim().slice(0, 60) || 'Uncategorised';
+  const clean =
+    String(name || 'Uncategorised')
+      .trim()
+      .slice(0, 60) || 'Uncategorised';
   const existing = state.categories.find((c) => c.name.toLowerCase() === clean.toLowerCase());
   if (existing) return existing;
   const cat = {
@@ -92,7 +95,10 @@ export function applyEvent(state, ev) {
       name: String(payload.name).trim(),
       categoryId: cat.id,
       price: round2(payload.price),
-      cost: payload.cost === null || payload.cost === undefined || payload.cost === '' ? null : round2(payload.cost),
+      cost:
+        payload.cost === null || payload.cost === undefined || payload.cost === ''
+          ? null
+          : round2(payload.cost),
       stock,
       minimum: Math.max(0, Math.round(Number(payload.minimum || 0))),
       supplier: String(payload.supplier || '').trim(),
@@ -102,7 +108,14 @@ export function applyEvent(state, ev) {
     };
     state.products.push(prod);
     if (stock > 0) {
-      state.stockChanges.push({ productId: id, change: stock, stockAfter: stock, reason: 'added', by, at });
+      state.stockChanges.push({
+        productId: id,
+        change: stock,
+        stockAfter: stock,
+        reason: 'added',
+        by,
+        at,
+      });
     }
     return prod;
   }
@@ -114,7 +127,10 @@ export function applyEvent(state, ev) {
     prod.name = String(payload.name).trim();
     prod.categoryId = cat.id;
     prod.price = round2(payload.price);
-    prod.cost = payload.cost === null || payload.cost === undefined || payload.cost === '' ? null : round2(payload.cost);
+    prod.cost =
+      payload.cost === null || payload.cost === undefined || payload.cost === ''
+        ? null
+        : round2(payload.cost);
     prod.minimum = Math.max(0, Math.round(Number(payload.minimum || 0)));
     prod.supplier = String(payload.supplier || '').trim();
     return prod;
@@ -135,7 +151,10 @@ export function applyEvent(state, ev) {
   if (type === 'stock.change') {
     const prod = state.products.find((p) => p.id === Number(payload.id));
     if (!prod) return null;
-    const delta = payload.count !== undefined && payload.count !== null ? Number(payload.count) - prod.stock : Number(payload.change || 0);
+    const delta =
+      payload.count !== undefined && payload.count !== null
+        ? Number(payload.count) - prod.stock
+        : Number(payload.change || 0);
     if (delta === 0) return prod;
     const reason =
       payload.count !== undefined && payload.count !== null
@@ -156,7 +175,14 @@ export function applyEvent(state, ev) {
     } else {
       prod.stock += delta;
     }
-    state.stockChanges.push({ productId: prod.id, change: delta, stockAfter: prod.stock, reason, by, at });
+    state.stockChanges.push({
+      productId: prod.id,
+      change: delta,
+      stockAfter: prod.stock,
+      reason,
+      by,
+      at,
+    });
     return prod;
   }
 
@@ -203,7 +229,14 @@ export function applyEvent(state, ev) {
       ],
     };
     state.sales.push(sale);
-    state.stockChanges.push({ productId: prod.id, change: -qty, stockAfter: prod.stock, reason: 'sold', by, at });
+    state.stockChanges.push({
+      productId: prod.id,
+      change: -qty,
+      stockAfter: prod.stock,
+      reason: 'sold',
+      by,
+      at,
+    });
     updateUsual(state, prod);
     return sale;
   }
@@ -258,7 +291,14 @@ export function applyEvent(state, ev) {
         state.products.push(prod);
         added += 1;
         if (prod.stock > 0) {
-          state.stockChanges.push({ productId: prod.id, change: prod.stock, stockAfter: prod.stock, reason: 'imported', by, at });
+          state.stockChanges.push({
+            productId: prod.id,
+            change: prod.stock,
+            stockAfter: prod.stock,
+            reason: 'imported',
+            by,
+            at,
+          });
         }
       } else {
         prod.deletedAt = null;
@@ -266,13 +306,21 @@ export function applyEvent(state, ev) {
         prod.price = round2(row.price);
         if (row.category) prod.categoryId = cat.id;
         if (row.cost !== null && row.cost !== undefined) prod.cost = round2(row.cost);
-        if (row.minimum !== null && row.minimum !== undefined) prod.minimum = Math.max(0, Math.round(row.minimum));
+        if (row.minimum !== null && row.minimum !== undefined)
+          prod.minimum = Math.max(0, Math.round(row.minimum));
         if (row.supplier) prod.supplier = row.supplier;
         if (row.stock !== null && row.stock !== undefined) {
           const before = prod.stock;
           prod.stock = Math.max(0, Math.round(row.stock));
           if (prod.stock !== before) {
-            state.stockChanges.push({ productId: prod.id, change: prod.stock - before, stockAfter: prod.stock, reason: 'imported', by, at });
+            state.stockChanges.push({
+              productId: prod.id,
+              change: prod.stock - before,
+              stockAfter: prod.stock,
+              reason: 'imported',
+              by,
+              at,
+            });
           }
         }
         updated += 1;
@@ -291,7 +339,9 @@ export function applyEvent(state, ev) {
       const skuKey = (row.sku || '').toLowerCase();
       const nameKey = (row.name || '').toLowerCase();
       let prod = state.products.find(
-        (p) => (skuKey && p.sku.toLowerCase() === skuKey) || (nameKey && p.name.toLowerCase() === nameKey),
+        (p) =>
+          (skuKey && p.sku.toLowerCase() === skuKey) ||
+          (nameKey && p.name.toLowerCase() === nameKey),
       );
       if (!prod) {
         const cat = getOrCreateCategory(state, row.category || 'Uncategorised');
@@ -322,7 +372,12 @@ export function applyEvent(state, ev) {
         invNum = `F${hashText(`${sig}|${n}`).slice(0, 12)}`;
       }
       if (!groups.has(invNum)) {
-        groups.set(invNum, { number: invNum, date: row.date, customer: row.customer || '', lines: [] });
+        groups.set(invNum, {
+          number: invNum,
+          date: row.date,
+          customer: row.customer || '',
+          lines: [],
+        });
       }
       const price = round4(row.total / row.quantity);
       const costUnit = row.cost !== null && row.cost !== undefined ? row.cost : prod.cost;
@@ -366,7 +421,9 @@ export function applyEvent(state, ev) {
   }
 
   if (type === 'team.add') {
-    const email = String(payload.email || '').trim().toLowerCase();
+    const email = String(payload.email || '')
+      .trim()
+      .toLowerCase();
     if (!email) return null;
     const existing = state.team.find((m) => m.email === email);
     if (existing) {

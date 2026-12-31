@@ -45,7 +45,8 @@ export function Header() {
   const handleSync = async () => {
     try {
       const res = await syncNow();
-      if (res?.added) say(`Synced ${res.added} new update${res.added === 1 ? '' : 's'} from Drive.`);
+      if (res?.added)
+        say(`Synced ${res.added} new update${res.added === 1 ? '' : 's'} from Drive.`);
       else say('Already up to date.');
     } catch (error) {
       say(error.message);

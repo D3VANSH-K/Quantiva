@@ -6,7 +6,13 @@ import OwnerHint from '../components/OwnerHint';
 import { Title } from '../components/Page';
 import Table from '../components/Table';
 import { useApp, useData } from '../context/data';
-import { clearChatHistory, getGeminiKey, loadChatHistory, saveChatHistory, setGeminiKey } from '../engine/assistant';
+import {
+  clearChatHistory,
+  getGeminiKey,
+  loadChatHistory,
+  saveChatHistory,
+  setGeminiKey,
+} from '../engine/assistant';
 import { api } from '../lib/api';
 
 function useSuggestions() {
@@ -89,7 +95,11 @@ export default function Assistant() {
             </button>
           ))}
           <hr style={{ border: 0, borderTop: '1px solid var(--rule)', margin: '8px 0' }} />
-          <button className="quiet text-btn" style={{ fontSize: 15 }} onClick={() => setShowKey((v) => !v)}>
+          <button
+            className="quiet text-btn"
+            style={{ fontSize: 15 }}
+            onClick={() => setShowKey((v) => !v)}
+          >
             {hasKey ? 'Gemini connected (edit key)' : 'Connect Gemini key (optional)'}
           </button>
           {showKey && (
@@ -100,7 +110,13 @@ export default function Assistant() {
                 aria-label="Gemini API key"
                 value={keyInput}
                 onChange={(e) => setKeyInput(e.target.value)}
-                style={{ padding: '8px 10px', borderRadius: 10, border: '1.5px solid var(--rule)', background: 'var(--pop)', fontSize: 14 }}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border: '1.5px solid var(--rule)',
+                  background: 'var(--pop)',
+                  fontSize: 14,
+                }}
               />
               <button className="btn-line" style={{ height: 36, fontSize: 14 }}>
                 {keyInput.trim() ? 'Save on this device' : 'Disconnect'}
@@ -152,7 +168,10 @@ export default function Assistant() {
                 Earlier in this chat
               </p>
               {earlier.slice(0, 8).map((item) => (
-                <div key={item.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--rule)' }}>
+                <div
+                  key={item.id}
+                  style={{ padding: '10px 0', borderBottom: '1px solid var(--rule)' }}
+                >
                   <p className="bold" style={{ fontSize: 16 }}>
                     {item.question}
                   </p>

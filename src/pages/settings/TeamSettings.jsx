@@ -14,9 +14,24 @@ import { usePhone } from '../../lib/motion';
 import { Setting, SettingsPage } from './SettingsPage';
 
 const ROLES = [
-  { value: 'staff', text: 'Staff', note: 'Records sales and updates stock', can: 'Record sales and update stock.' },
-  { value: 'manager', text: 'Manager', note: 'Also edits products, imports, save points', can: 'Also edit products, import CSVs, and manage save points.' },
-  { value: 'admin', text: 'Owner', note: 'Full access including team', can: 'Full control including inviting and removing teammates.' },
+  {
+    value: 'staff',
+    text: 'Staff',
+    note: 'Records sales and updates stock',
+    can: 'Record sales and update stock.',
+  },
+  {
+    value: 'manager',
+    text: 'Manager',
+    note: 'Also edits products, imports, save points',
+    can: 'Also edit products, import CSVs, and manage save points.',
+  },
+  {
+    value: 'admin',
+    text: 'Owner',
+    note: 'Full access including team',
+    can: 'Full control including inviting and removing teammates.',
+  },
 ];
 const roleName = (role) => ROLES.find((r) => r.value === role)?.text || 'Staff';
 
@@ -40,9 +55,7 @@ export default function TeamSettings() {
               folder automatically and sync changes across everyone&rsquo;s devices.
             </>
           ) : (
-            <>
-              Ask the shop owner to sign in with Google to enable shared updates across devices.
-            </>
+            <>Ask the shop owner to sign in with Google to enable shared updates across devices.</>
           )}
         </OwnerHint>
       )}
@@ -70,7 +83,10 @@ export default function TeamSettings() {
           </div>
         </Setting>
       )}
-      <Setting title="Invite someone" note="Shares the shop folder automatically and assigns their role — no need to open Google Drive.">
+      <Setting
+        title="Invite someone"
+        note="Shares the shop folder automatically and assigns their role — no need to open Google Drive."
+      >
         <InviteForm inviteLink={inviteLink} inviteCode={shop?.invite_code} />
       </Setting>
       <Setting
@@ -133,7 +149,13 @@ function InviteForm({ inviteLink, inviteCode }) {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <form onSubmit={invite} style={{ display: 'grid', gap: 14 }}>
-        <Field label="Teammate's Google email" type="email" placeholder="teammate@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field
+          label="Teammate's Google email"
+          type="email"
+          placeholder="teammate@gmail.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
         <SelectField
           label="Role"
           value={roleName(role)}
@@ -142,18 +164,23 @@ function InviteForm({ inviteLink, inviteCode }) {
               kind: 'menu',
               label: 'Role',
               anchor,
-              content: (
-                <Picker options={ROLES.slice(0, 2)} value={role} onPick={setRole} />
-              ),
+              content: <Picker options={ROLES.slice(0, 2)} value={role} onPick={setRole} />,
             })
           }
         />
-        <button className="btn-main" disabled={busy || !email.trim()} style={{ justifySelf: 'start' }}>
+        <button
+          className="btn-main"
+          disabled={busy || !email.trim()}
+          style={{ justifySelf: 'start' }}
+        >
           {busy ? 'Inviting…' : 'Invite & share shop'}
         </button>
       </form>
       {inviteLink && (
-        <div className="line-up wraps" style={{ paddingTop: 10, borderTop: '1px solid var(--rule)' }}>
+        <div
+          className="line-up wraps"
+          style={{ paddingTop: 10, borderTop: '1px solid var(--rule)' }}
+        >
           <span className="quiet grow" style={{ fontSize: 14 }}>
             Invite code: <b>{inviteCode}</b>
           </span>

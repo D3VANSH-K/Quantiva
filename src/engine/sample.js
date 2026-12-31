@@ -24,7 +24,18 @@ export async function loadSampleShop() {
   state.nextIds.category = state.categories.length + 1;
 
   const prodById = new Map();
-  for (const [id, sku, name, categoryId, price, cost, stock, minimum, usualQty, usualPrice] of raw.products) {
+  for (const [
+    id,
+    sku,
+    name,
+    categoryId,
+    price,
+    cost,
+    stock,
+    minimum,
+    usualQty,
+    usualPrice,
+  ] of raw.products) {
     const prod = {
       id,
       sku,

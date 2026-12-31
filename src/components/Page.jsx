@@ -6,7 +6,10 @@ export const Title = ({ children }) => (
   <title>{children ? `${children} · Quantiva` : 'Quantiva'}</title>
 );
 
-export function NothingYet({ title, text = 'Import a CSV file and your shop builds up from here.' }) {
+export function NothingYet({
+  title,
+  text = 'Import a CSV file and your shop builds up from here.',
+}) {
   const { isManager } = useApp();
   return (
     <div className="nothing arrive">

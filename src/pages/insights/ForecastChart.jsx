@@ -8,14 +8,20 @@ import { wobble } from '../../lib/layers';
 import { useAnimated, usePhone, useSize, useWindowHeight } from '../../lib/motion';
 
 const FOOT = 36;
-const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000, 100000, 500000, 1000000];
+const STEPS = [
+  1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000, 100000, 500000, 1000000,
+];
 const BUCKET_DAYS = { day: 1, week: 7, month: 30, year: 365 };
 
 function formatBucketLabel(key, gran) {
   if (gran === 'year') return key;
   if (gran === 'month') {
     const [y, m] = key.split('-').map(Number);
-    return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+    return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', {
+      month: 'short',
+      year: '2-digit',
+      timeZone: 'UTC',
+    });
   }
   return shortDay(key);
 }
@@ -72,7 +78,8 @@ export default function ForecastChart({ data }) {
 
   const every = Math.max(1, Math.ceil(past / (phone ? 3 : 5)));
   const marks = history.map((_, i) => i).filter((i) => i % every === 0 && i < past - 1);
-  const fmtRate = (n) => (metric === 'revenue' ? money.short(n) : Math.round(n).toLocaleString('en-GB'));
+  const fmtRate = (n) =>
+    metric === 'revenue' ? money.short(n) : Math.round(n).toLocaleString('en-GB');
   const speed = `about ${fmtRate(expectedPerBucket)} / ${granularity}`;
   const labelLeft = phone || width - now < 230;
   const speedY = Math.max(46, Math.min(floor - 12, y(middle) - 10));
@@ -128,7 +135,12 @@ export default function ForecastChart({ data }) {
             from here it&rsquo;s a guess
           </text>
           {!phone && (
-            <text className="chart-label halo" x={labelLeft ? now - 12 : now + 14} y={speedY} textAnchor={labelLeft ? 'end' : 'start'}>
+            <text
+              className="chart-label halo"
+              x={labelLeft ? now - 12 : now + 14}
+              y={speedY}
+              textAnchor={labelLeft ? 'end' : 'start'}
+            >
               {speed}
             </text>
           )}

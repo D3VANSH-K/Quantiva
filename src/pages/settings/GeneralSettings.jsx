@@ -26,7 +26,10 @@ export default function GeneralSettings() {
           <span className="grow">
             <span className="name your-name">{user.name}</span>
             <br />
-            <span className="quiet">{user.email}{user.phone ? ` · ${user.phone}` : ''}</span>
+            <span className="quiet">
+              {user.email}
+              {user.phone ? ` · ${user.phone}` : ''}
+            </span>
           </span>
           <button
             className="link-btn"
@@ -53,7 +56,12 @@ export default function GeneralSettings() {
           <span>
             <span className="fact-value">Devansh Khare</span>
             <br />
-            <a className="quiet underlined" href="https://github.com/D3VANSH-K" target="_blank" rel="noreferrer">
+            <a
+              className="quiet underlined"
+              href="https://github.com/D3VANSH-K"
+              target="_blank"
+              rel="noreferrer"
+            >
               github.com/D3VANSH-K
             </a>
           </span>
@@ -114,9 +122,28 @@ function ProfileForm() {
     }
   };
   return (
-    <Drawer title="Edit profile" onSubmit={save} foot={<button className="btn-main btn-big">Save</button>}>
-      <Field label="Display name" data-autofocus maxLength={80} value={name} error={err} onChange={(e) => { setName(e.target.value); setErr(''); }} />
-      <Field label="Phone (optional)" maxLength={40} value={phone} onChange={(e) => setPhone(e.target.value)} />
+    <Drawer
+      title="Edit profile"
+      onSubmit={save}
+      foot={<button className="btn-main btn-big">Save</button>}
+    >
+      <Field
+        label="Display name"
+        data-autofocus
+        maxLength={80}
+        value={name}
+        error={err}
+        onChange={(e) => {
+          setName(e.target.value);
+          setErr('');
+        }}
+      />
+      <Field
+        label="Phone (optional)"
+        maxLength={40}
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+      />
       <p className="quiet" style={{ marginTop: 18, fontSize: 14.5 }}>
         Signed in as <b>{user.email}</b>. Your Google email stays managed by Google.
       </p>

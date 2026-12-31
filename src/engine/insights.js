@@ -114,11 +114,17 @@ export function getOverview(shop, granularity = 'week', startParam = '', endPara
   let bucketKeys = [];
   let keyOf;
   if (gran === 'day') {
-    const totalDays = Math.max(1, Math.round((Date.parse(end) - Date.parse(first)) / 86_400_000) + 1);
+    const totalDays = Math.max(
+      1,
+      Math.round((Date.parse(end) - Date.parse(first)) / 86_400_000) + 1,
+    );
     bucketKeys = Array.from({ length: totalDays }, (_, i) => shiftDays(first, i));
     keyOf = (date) => date;
   } else if (gran === 'week') {
-    const totalWeeks = Math.max(1, Math.ceil((Math.round((Date.parse(end) - Date.parse(first)) / 86_400_000) + 1) / 7));
+    const totalWeeks = Math.max(
+      1,
+      Math.ceil((Math.round((Date.parse(end) - Date.parse(first)) / 86_400_000) + 1) / 7),
+    );
     bucketKeys = Array.from({ length: totalWeeks }, (_, i) => shiftDays(first, i * 7));
     keyOf = (date) => {
       const idx = Math.floor((Date.parse(date) - Date.parse(first)) / (7 * 86_400_000));
@@ -190,7 +196,9 @@ export function getOverview(shop, granularity = 'week', startParam = '', endPara
     min_date: earliestAll,
     max_date: lastAll,
     total: round2(sum(layers.flat()) / (singleBucket ? 2 : 1)),
-    months: [...months.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([month, sales]) => ({ month, sales: round2(sales) })),
+    months: [...months.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([month, sales]) => ({ month, sales: round2(sales) })),
     layers: layers.map((weeks, style) => ({
       name:
         style === OTHER_STYLE && sharing.length >= 2
@@ -246,7 +254,12 @@ export function getOneProduct(shop, productId) {
     const sale = shop.sales[i];
     for (const l of sale.lines) {
       if (l.productId === p.id && recent.length < 3) {
-        recent.push({ id: sale.id, customer: sale.customer, date: sale.date, quantity: l.quantity });
+        recent.push({
+          id: sale.id,
+          customer: sale.customer,
+          date: sale.date,
+          quantity: l.quantity,
+        });
       }
     }
   }
@@ -291,13 +304,21 @@ function saleSummary(sale, pm) {
     product: prod?.name || 'Product',
     quantity: main.quantity,
     others: Math.max(0, sale.lines.length - 1),
-    unusual: odd.length && prod ? whyUnusual(main.quantity, main.price, prod.usualQty, prod.usualPrice) : null,
+    unusual:
+      odd.length && prod
+        ? whyUnusual(main.quantity, main.price, prod.usualQty, prod.usualPrice)
+        : null,
   };
 }
 
-export function getSales(shop, { search = '', start = '', end = '', unusual = false, skip = 0, limit = 60 } = {}) {
+export function getSales(
+  shop,
+  { search = '', start = '', end = '', unusual = false, skip = 0, limit = 60 } = {},
+) {
   const pm = prodMap(shop);
-  const q = String(search || '').trim().toLowerCase();
+  const q = String(search || '')
+    .trim()
+    .toLowerCase();
   const matched = [];
   for (let i = shop.sales.length - 1; i >= 0; i -= 1) {
     const s = shop.sales[i];
@@ -306,7 +327,9 @@ export function getSales(shop, { search = '', start = '', end = '', unusual = fa
     if (unusual && !s.unusual) continue;
     if (q) {
       const hitMeta = s.number.toLowerCase().includes(q) || s.customer.toLowerCase().includes(q);
-      const hitProd = !hitMeta && s.lines.some((l) => (pm.get(l.productId)?.name || '').toLowerCase().includes(q));
+      const hitProd =
+        !hitMeta &&
+        s.lines.some((l) => (pm.get(l.productId)?.name || '').toLowerCase().includes(q));
       if (!hitMeta && !hitProd) continue;
     }
     matched.push(s);
@@ -325,7 +348,13 @@ export function getSales(shop, { search = '', start = '', end = '', unusual = fa
       days[s.date].total = round2(days[s.date].total + s.total);
     }
   }
-  return { count: matched.length, total, days, items: slice.map((s) => saleSummary(s, pm)), rawMatched: matched };
+  return {
+    count: matched.length,
+    total,
+    days,
+    items: slice.map((s) => saleSummary(s, pm)),
+    rawMatched: matched,
+  };
 }
 
 export const DELETE_SALE_MS = 15 * 60 * 1000;
@@ -356,7 +385,10 @@ export function getOneSale(shop, saleId, user = null) {
         quantity: l.quantity,
         price: l.price,
         amount: l.amount,
-        unusual: l.unusual && prod ? whyUnusual(l.quantity, l.price, prod.usualQty, prod.usualPrice) : null,
+        unusual:
+          l.unusual && prod
+            ? whyUnusual(l.quantity, l.price, prod.usualQty, prod.usualPrice)
+            : null,
       };
     }),
   };
@@ -394,7 +426,15 @@ export function getPerformance(shop, { days = 364, groupBy = 'category' } = {}) 
       }
       let cur = byGroup.get(key);
       if (!cur) {
-        cur = { id: groupBy === 'category' ? Number(key) : key, name: label, style, sales: 0, known_sales: 0, profit: 0, orders: 0 };
+        cur = {
+          id: groupBy === 'category' ? Number(key) : key,
+          name: label,
+          style,
+          sales: 0,
+          known_sales: 0,
+          profit: 0,
+          orders: 0,
+        };
         byGroup.set(key, cur);
       }
       cur.sales += line.amount;
@@ -427,7 +467,12 @@ export function getPerformance(shop, { days = 364, groupBy = 'category' } = {}) 
   const sortedGroups = [...byGroup.values()]
     .sort((a, b) => (groupBy === 'category' ? a.style - b.style || a.id - b.id : b.sales - a.sales))
     .slice(0, groupBy === 'category' ? 12 : 6)
-    .map((c) => ({ ...c, sales: round2(c.sales), known_sales: round2(c.known_sales), profit: round2(c.profit) }));
+    .map((c) => ({
+      ...c,
+      sales: round2(c.sales),
+      known_sales: round2(c.known_sales),
+      profit: round2(c.profit),
+    }));
 
   return {
     first_day: firstSale,
@@ -500,7 +545,9 @@ export function getStockValue(shop) {
     if (p.cost === null) withoutCost += 1;
   }
   return {
-    categories: [...groups.values()].sort((a, b) => b.value - a.value).map((g) => ({ ...g, value: round2(g.value) })),
+    categories: [...groups.values()]
+      .sort((a, b) => b.value - a.value)
+      .map((g) => ({ ...g, value: round2(g.value) })),
     without_cost: withoutCost,
   };
 }
@@ -532,10 +579,15 @@ export function getReports(shop) {
 }
 
 export function searchAll(shop, q) {
-  const term = String(q || '').trim().toLowerCase();
+  const term = String(q || '')
+    .trim()
+    .toLowerCase();
   if (!term) return { products: [], sales: [] };
   const products = shop.products
-    .filter((p) => !p.deletedAt && (p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term)))
+    .filter(
+      (p) =>
+        !p.deletedAt && (p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term)),
+    )
     .sort((a, b) => a.name.length - b.name.length)
     .slice(0, 4)
     .map((p) => ({ id: p.id, name: p.name, stock: p.stock, price: p.price }));

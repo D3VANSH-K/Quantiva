@@ -41,7 +41,8 @@ function loadGis() {
     script.src = GIS_SRC;
     script.async = true;
     script.onload = resolve;
-    script.onerror = () => reject(new Error("Couldn't reach Google Sign-In. Check your internet connection."));
+    script.onerror = () =>
+      reject(new Error("Couldn't reach Google Sign-In. Check your internet connection."));
     document.head.appendChild(script);
   });
   return gisLoaded;
@@ -58,7 +59,8 @@ export async function signInWithGoogle() {
       client_id: clientId,
       scope: SCOPES,
       callback: (resp) => {
-        if (resp.error) reject(new Error(resp.error_description || 'Google sign-in was cancelled.'));
+        if (resp.error)
+          reject(new Error(resp.error_description || 'Google sign-in was cancelled.'));
         else resolve(resp);
       },
     });
@@ -179,9 +181,13 @@ export async function createDriveShopFolder(manifest) {
 }
 
 export async function discoverDriveShopFolders() {
-  const q = encodeURIComponent("mimeType = 'application/vnd.google-apps.folder' and name contains 'Quantiva - ' and trashed = false");
+  const q = encodeURIComponent(
+    "mimeType = 'application/vnd.google-apps.folder' and name contains 'Quantiva - ' and trashed = false",
+  );
   const data = await (
-    await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=50`)
+    await driveFetch(
+      `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=50`,
+    )
   ).json();
   const shops = [];
   for (const folder of data.files || []) {
@@ -213,7 +219,9 @@ export async function openDriveShopByFolderId(folderId) {
   const slips = children.find((f) => f.name === 'slips');
   const cps = children.find((f) => f.name === 'savepoints');
   if (!mf || !slips || !cps) {
-    throw new Error("That link doesn't point to a Quantiva shop folder, or you don't have access yet.");
+    throw new Error(
+      "That link doesn't point to a Quantiva shop folder, or you don't have access yet.",
+    );
   }
   const manifest = await readJsonFile(mf.id);
   return {
@@ -253,7 +261,11 @@ export async function pullDriveSlips(meta, knownIds) {
 
 export async function pushDriveSavepoint(meta, cp) {
   if (!meta.savepointsFolderId) return;
-  await uploadJsonFile(`cp-${cp.createdAt.replace(/[:.]/g, '-')}-${cp.id}.json`, cp, meta.savepointsFolderId);
+  await uploadJsonFile(
+    `cp-${cp.createdAt.replace(/[:.]/g, '-')}-${cp.id}.json`,
+    cp,
+    meta.savepointsFolderId,
+  );
 }
 
 export async function pullDriveSavepoints(meta) {

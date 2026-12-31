@@ -8,7 +8,17 @@ import { LoadFailed, Title } from '../components/Page';
 import RollingNumber from '../components/RollingNumber';
 import { useApp, useData } from '../context/data';
 import { useUi } from '../context/ui';
-import { addDays, daysBetween, firstOfMonth, longDay, monthAndYear, monthDays, monthName, rangeText, shortDay } from '../lib/dates';
+import {
+  addDays,
+  daysBetween,
+  firstOfMonth,
+  longDay,
+  monthAndYear,
+  monthDays,
+  monthName,
+  rangeText,
+  shortDay,
+} from '../lib/dates';
 import { clamp, count, sum } from '../lib/format';
 import { ground, overviewHeight } from '../lib/ground';
 import { usePhone, useWindowHeight, useWindowWidth } from '../lib/motion';
@@ -118,7 +128,9 @@ function RangePicker({ data, gran, range, onApply }) {
       return;
     }
     if (span > rule.max) {
-      setErr(`Maximum for "${rule.text}" is ${rule.note}. Switch to a wider view for longer ranges.`);
+      setErr(
+        `Maximum for "${rule.text}" is ${rule.note}. Switch to a wider view for longer ranges.`,
+      );
       return;
     }
     onApply({ start: lo, end: hi });
@@ -292,19 +304,31 @@ function Sales({ data }) {
           <p>
             {best && best !== latest && (
               <span className="wide-only">
-                {multiYear ? monthAndYear(`${best.month}-01`) : monthName(`${best.month}-01`)} laid down the most.{' '}
+                {multiYear ? monthAndYear(`${best.month}-01`) : monthName(`${best.month}-01`)} laid
+                down the most.{' '}
               </span>
             )}
-            {multiYear ? monthAndYear(`${latest.month}-01`) : monthName(`${latest.month}-01`)} has added {money.rough(latest.sales)} so far.
+            {multiYear ? monthAndYear(`${latest.month}-01`) : monthName(`${latest.month}-01`)} has
+            added {money.rough(latest.sales)} so far.
           </p>
         )}
         <p className="headline-note" style={{ pointerEvents: 'auto' }}>
           Shown{' '}
-          <button type="button" className="underlined" style={{ fontWeight: 600 }} onClick={pickGran}>
+          <button
+            type="button"
+            className="underlined"
+            style={{ fontWeight: 600 }}
+            onClick={pickGran}
+          >
             by {overviewBy}
           </button>
           {' · '}
-          <button type="button" className="underlined" style={{ fontWeight: 600 }} onClick={pickRange}>
+          <button
+            type="button"
+            className="underlined"
+            style={{ fontWeight: 600 }}
+            onClick={pickRange}
+          >
             {rangeText(data.first_day, data.last_day)}
           </button>
         </p>
@@ -323,7 +347,9 @@ function Weeks({ data, height, headline, children }) {
   const line = useRef(null);
   const [point, setPoint] = useState(null);
 
-  const layers = data.layers.map((layer) => layer.weeks.slice(phone && data.layers[0].weeks.length > 13 ? -13 : 0));
+  const layers = data.layers.map((layer) =>
+    layer.weeks.slice(phone && data.layers[0].weeks.length > 13 ? -13 : 0),
+  );
   const rawLabels = data.labels || [];
   const labels = phone && rawLabels.length > 13 ? rawLabels.slice(-13) : rawLabels;
   const cols = layers[0].length;
@@ -349,7 +375,11 @@ function Weeks({ data, height, headline, children }) {
 
   const read = (event) => {
     const box = area.current.getBoundingClientRect();
-    const at = clamp(Math.round(((event.clientX - box.left) / box.width) * (cols - 1)), 0, cols - 1);
+    const at = clamp(
+      Math.round(((event.clientX - box.left) / box.width) * (cols - 1)),
+      0,
+      cols - 1,
+    );
     return { idx: at, layer: ground.layerAt(at, event.clientY + scrollY) };
   };
   const openLayer = (event) => {

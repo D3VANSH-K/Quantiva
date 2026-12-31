@@ -66,7 +66,9 @@ function parseCsvRows(text) {
 }
 
 function ourCol(header) {
-  const plain = String(header || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const plain = String(header || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
   return ALIAS[plain] || '';
 }
 
@@ -151,7 +153,11 @@ export async function parseImportFile(file, maxDate) {
       } else if (!(price > 0)) {
         bad.price.push(r._row);
         skipped += 1;
-      } else if ((cost !== null && cost < 0) || (stock !== null && stock < 0) || (minimum !== null && minimum < 0)) {
+      } else if (
+        (cost !== null && cost < 0) ||
+        (stock !== null && stock < 0) ||
+        (minimum !== null && minimum < 0)
+      ) {
         bad.neg.push(r._row);
         skipped += 1;
       } else if (seen.has(name.toLowerCase())) {
@@ -190,7 +196,9 @@ export async function parseImportFile(file, maxDate) {
   // Detect day-first vs month-first
   let monthFirst = false;
   for (const r of records) {
-    const m = String(r.date || '').trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.]/);
+    const m = String(r.date || '')
+      .trim()
+      .match(/^(\d{1,2})[-/.](\d{1,2})[-/.]/);
     if (m && Number(m[2]) > 12) monthFirst = true;
   }
   const dayFirst = !monthFirst;
@@ -251,7 +259,9 @@ export function previewImport(shop, parsed) {
     known.add(`sku:${p.sku.toLowerCase()}`);
     known.add(`name:${p.name.toLowerCase()}`);
   }
-  const has = (r) => (r.sku && known.has(`sku:${r.sku.toLowerCase()}`)) || (r.name && known.has(`name:${r.name.toLowerCase()}`));
+  const has = (r) =>
+    (r.sku && known.has(`sku:${r.sku.toLowerCase()}`)) ||
+    (r.name && known.has(`name:${r.name.toLowerCase()}`));
   if (parsed.kind === 'products') {
     const fresh = parsed.rows.filter((r) => !has(r)).length;
     return {

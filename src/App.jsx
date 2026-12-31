@@ -47,7 +47,8 @@ export default function App() {
   }, [pathname, closeAll]);
 
   useEffect(() => {
-    const offline = () => say("You're offline. Changes stay saved on this device until you reconnect.");
+    const offline = () =>
+      say("You're offline. Changes stay saved on this device until you reconnect.");
     const online = () => say('Back online.');
     addEventListener('offline', offline);
     addEventListener('online', online);

@@ -246,7 +246,10 @@ function Paper({ report, name, data }) {
                 const lines = [
                   `Reorder list — ${shop.name} (${fullDay(data.date)})`,
                   '',
-                  ...data.reorder.map((p) => `- ${p.name}: order ${count(p.order)} (${count(p.stock)} left, min ${count(p.minimum)})`),
+                  ...data.reorder.map(
+                    (p) =>
+                      `- ${p.name}: order ${count(p.order)} (${count(p.stock)} left, min ${count(p.minimum)})`,
+                  ),
                 ].join('\n');
                 try {
                   await navigator.clipboard.writeText(lines);
@@ -298,7 +301,8 @@ function Paper({ report, name, data }) {
           <Link to="/settings" className="underlined" style={{ fontWeight: 600 }}>
             Settings
           </Link>{' '}
-          to turn report bullets into short executive paragraphs (numbers stay verified from your records).
+          to turn report bullets into short executive paragraphs (numbers stay verified from your
+          records).
         </OwnerHint>
       )}
       {body}

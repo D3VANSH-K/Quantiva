@@ -49,13 +49,16 @@ export default function Forecast() {
     apiPath = `/insights/forecast/all?scope=shop&days=${days}&metric=${metric}&granularity=${granularity}`;
   } else if (scope === 'category') {
     const cat = categories.find((c) => c.id === Number(targetParam)) ?? categories[0];
-    if (cat) apiPath = `/insights/forecast/${cat.id}?scope=category&days=${days}&metric=${metric}&granularity=${granularity}`;
+    if (cat)
+      apiPath = `/insights/forecast/${cat.id}?scope=category&days=${days}&metric=${metric}&granularity=${granularity}`;
   } else if (scope === 'customer') {
     const cust = targetParam || customers[0];
-    if (cust) apiPath = `/insights/forecast/${encodeURIComponent(cust)}?scope=customer&days=${days}&metric=${metric}&granularity=${granularity}`;
+    if (cust)
+      apiPath = `/insights/forecast/${encodeURIComponent(cust)}?scope=customer&days=${days}&metric=${metric}&granularity=${granularity}`;
   } else {
     const prod = items.find((p) => p.id === Number(targetParam)) ?? prodDefault;
-    if (prod) apiPath = `/insights/forecast/${prod.id}?scope=product&days=${days}&metric=${metric}&granularity=${granularity}`;
+    if (prod)
+      apiPath = `/insights/forecast/${prod.id}?scope=product&days=${days}&metric=${metric}&granularity=${granularity}`;
   }
 
   const forecast = useData(products ? apiPath : null);
@@ -97,7 +100,13 @@ function Guess({ data, items, categories, customers, scope, metric, days, granul
     openPanel({ kind: 'menu', label, anchor: event.currentTarget, content });
 
   const options = [
-    { key: 'shop', scope: 'shop', id: 'all', text: 'all products (whole shop)', note: 'Best overall accuracy' },
+    {
+      key: 'shop',
+      scope: 'shop',
+      id: 'all',
+      text: 'all products (whole shop)',
+      note: 'Best overall accuracy',
+    },
     ...categories.map((c) => ({
       key: `cat-${c.id}`,
       scope: 'category',
@@ -167,7 +176,9 @@ function Guess({ data, items, categories, customers, scope, metric, days, granul
           </h1>
           <p className="insight-note arrive late-1">
             {low !== null && `Most likely between ${fmt(low)} and ${fmt(high)}. `}
-            {scope === 'product' && metric === 'units' && <Enough product={subject} expected={expected} />}
+            {scope === 'product' && metric === 'units' && (
+              <Enough product={subject} expected={expected} />
+            )}
             {data.note && `${data.note} `}
             {!phone && 'Tap an underlined part to change it.'}
           </p>
@@ -232,7 +243,8 @@ function Trust({ data, fmt }) {
   } else if (accuracy !== null && source === 'sample_holdout') {
     score = `On the sample dataset's unseen test weeks, this averaged ${Math.round(accuracy * 100)}% accuracy (plain average: ${Math.round(baseAcc * 100)}%).`;
   } else if (days <= 30) {
-    score = 'Not enough history in this shop yet to measure backtest accuracy — treat the range as a planning guide.';
+    score =
+      'Not enough history in this shop yet to measure backtest accuracy — treat the range as a planning guide.';
   } else {
     score = 'Longer-range projection — use the range as a planning guide.';
   }
