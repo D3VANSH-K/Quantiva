@@ -75,8 +75,12 @@ function cmpUrgency(a, b) {
   return ua[0] - ub[0] || ua[1] - ub[1];
 }
 
-export function getOverview(shop, granularity = 'week', span = 0) {
-  const last = asOfDay(shop);
+export function getOverview(shop, granularity = 'week', startParam = '', endParam = '') {
+  const lastAll = asOfDay(shop);
+  let earliestAll = lastAll;
+  for (const s of shop.sales) {
+    if (s.date < earliestAll) earliestAll = s.date;
+  }
   const gran = ['day', 'week', 'month', 'year'].includes(granularity) ? granularity : 'week';
   const cats = getCategories(shop);
   const cm = catMap(shop);
@@ -84,54 +88,64 @@ export function getOverview(shop, granularity = 'week', span = 0) {
   const months = new Map();
   const totals = new Map();
 
-  // Build ordered bucket keys based on chosen granularity & timeframe span
+  // Clamp requested start/end safely to shop data bounds and per-granularity readable limits
+  const end = endParam && endParam <= lastAll ? endParam : lastAll;
+  let first;
+  if (startParam) {
+    first = startParam <= end ? startParam : end;
+  } else if (gran === 'day') {
+    first = shiftDays(end, -27);
+  } else if (gran === 'week') {
+    first = shiftDays(end, -(WEEKS * 7 - 1));
+  } else if (gran === 'month') {
+    first = shiftDays(end, -364);
+  } else {
+    first = earliestAll;
+  }
+  if (first < earliestAll) first = earliestAll;
+
+  // Enforce readable max span per granularity
+  const spanDays = Math.max(1, Math.round((Date.parse(end) - Date.parse(first)) / 86_400_000) + 1);
+  if (gran === 'day' && spanDays > 60) first = shiftDays(end, -59);
+  if (gran === 'week' && spanDays > 365) first = shiftDays(end, -364);
+  if (gran === 'month' && spanDays > 730) first = shiftDays(end, -729);
+
+  // Build ordered bucket keys across [first .. end]
   let bucketKeys = [];
   let keyOf;
   if (gran === 'day') {
-    const count = Math.max(2, Math.min(90, Number(span) || 28));
-    const firstDay = shiftDays(last, -(count - 1));
-    bucketKeys = Array.from({ length: count }, (_, i) => shiftDays(firstDay, i));
+    const totalDays = Math.max(1, Math.round((Date.parse(end) - Date.parse(first)) / 86_400_000) + 1);
+    bucketKeys = Array.from({ length: totalDays }, (_, i) => shiftDays(first, i));
     keyOf = (date) => date;
   } else if (gran === 'week') {
-    const count = Math.max(2, Math.min(104, Number(span) || WEEKS));
-    const firstDay = shiftDays(last, -(count * 7 - 1));
-    bucketKeys = Array.from({ length: count }, (_, i) => shiftDays(firstDay, i * 7));
+    const totalWeeks = Math.max(1, Math.ceil((Math.round((Date.parse(end) - Date.parse(first)) / 86_400_000) + 1) / 7));
+    bucketKeys = Array.from({ length: totalWeeks }, (_, i) => shiftDays(first, i * 7));
     keyOf = (date) => {
-      const idx = Math.floor((Date.parse(date) - Date.parse(firstDay)) / (7 * 86_400_000));
-      return idx >= 0 && idx < count ? bucketKeys[idx] : null;
+      const idx = Math.floor((Date.parse(date) - Date.parse(first)) / (7 * 86_400_000));
+      return idx >= 0 && idx < totalWeeks ? bucketKeys[idx] : null;
     };
   } else if (gran === 'month') {
-    const count = Math.max(2, Math.min(60, Number(span) || 13));
     const set = new Set();
-    for (const s of shop.sales) {
-      if (s.date <= last) set.add(s.date.slice(0, 7));
+    let cur = `${first.slice(0, 7)}-01`;
+    const endYm = end.slice(0, 7);
+    while (cur.slice(0, 7) <= endYm && set.size < 24) {
+      set.add(cur.slice(0, 7));
+      const [y, m] = cur.slice(0, 7).split('-').map(Number);
+      cur = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-01`;
     }
-    bucketKeys = [...set].sort().slice(-count);
+    bucketKeys = [...set].sort();
     keyOf = (date) => date.slice(0, 7);
   } else {
-    const count = Math.max(2, Math.min(20, Number(span) || 10));
-    const set = new Set();
-    for (const s of shop.sales) {
-      if (s.date <= last) set.add(s.date.slice(0, 4));
-    }
-    bucketKeys = [...set].sort().slice(-count);
+    const y0 = Number(first.slice(0, 4));
+    const y1 = Number(end.slice(0, 4));
+    for (let y = y0; y <= y1; y += 1) bucketKeys.push(String(y));
     keyOf = (date) => date.slice(0, 4);
   }
 
-  // Ensure at least 2 points so the SVG stacked layers always draw cleanly
-  const first =
-    gran === 'day'
-      ? bucketKeys[0]
-      : gran === 'week'
-        ? bucketKeys[0]
-        : gran === 'month' && bucketKeys.length
-          ? `${bucketKeys[0]}-01`
-          : gran === 'year' && bucketKeys.length
-            ? `${bucketKeys[0]}-01-01`
-            : shiftDays(last, -(WEEKS * 7 - 1));
   const keyIndex = new Map(bucketKeys.map((k, i) => [k, i]));
   const numBuckets = Math.max(2, bucketKeys.length);
   const layers = Array.from({ length: OTHER_STYLE + 1 }, () => Array(numBuckets).fill(0));
+  const last = end;
 
   for (const sale of shop.sales) {
     if (sale.date < first || sale.date > last) continue;
@@ -149,7 +163,8 @@ export function getOverview(shop, granularity = 'week', span = 0) {
       totals.set(prod.id, (totals.get(prod.id) || 0) + line.amount);
     }
   }
-  if (bucketKeys.length === 1) {
+  const singleBucket = bucketKeys.length === 1;
+  if (singleBucket) {
     for (const arr of layers) arr[1] = arr[0];
     bucketKeys.push(bucketKeys[0]);
   }
@@ -172,7 +187,9 @@ export function getOverview(shop, granularity = 'week', span = 0) {
     labels: bucketKeys,
     first_day: first,
     last_day: last,
-    total: round2(sum(layers.flat()) / (bucketKeys.length === 2 && bucketKeys[0] === bucketKeys[1] ? 2 : 1)),
+    min_date: earliestAll,
+    max_date: lastAll,
+    total: round2(sum(layers.flat()) / (singleBucket ? 2 : 1)),
     months: [...months.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([month, sales]) => ({ month, sales: round2(sales) })),
     layers: layers.map((weeks, style) => ({
       name:

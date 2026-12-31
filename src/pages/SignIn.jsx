@@ -81,9 +81,10 @@ export default function SignIn() {
 }
 
 export function Onboarding() {
-  const { chooseShop, signOut } = useApp();
+  const { user, setUser, chooseShop, signOut } = useApp();
   const { openPanel } = useUi();
   const [mode, setMode] = useState('start');
+  const [displayName, setDisplayName] = useState(user?.name || '');
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('INR');
   const [folderId, setFolderId] = useState('');
@@ -100,6 +101,10 @@ export function Onboarding() {
     setBusy(true);
     setError('');
     try {
+      if (displayName.trim() && displayName.trim() !== user?.name) {
+        const updated = await api.put('/auth/profile', { name: displayName.trim() });
+        setUser(updated);
+      }
       const shop = await api.post('/shops', { name: name.trim(), currency });
       chooseShop(shop.id);
     } catch (err) {
@@ -117,6 +122,10 @@ export function Onboarding() {
     setBusy(true);
     setError('');
     try {
+      if (displayName.trim() && displayName.trim() !== user?.name) {
+        const updated = await api.put('/auth/profile', { name: displayName.trim() });
+        setUser(updated);
+      }
       let id = folderId.trim();
       let inv = code.trim();
       const m = id.match(/\/join\/([^/]+)\/([^/?#]+)/);
@@ -153,6 +162,13 @@ export function Onboarding() {
             Join a shop
           </button>
         </div>
+        <Field
+          label="Your display name"
+          placeholder="How your name appears on sales"
+          maxLength={80}
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+        />
         {mode === 'start' ? (
           <>
             <Field label="Shop name" placeholder="e.g. Meera Corner Store" value={name} onChange={(e) => setName(e.target.value)} />

@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { useClose } from '../components/Panel';
 import { Picker } from '../components/Menu';
 import { LoadFailed, Title } from '../components/Page';
 import RollingNumber from '../components/RollingNumber';
 import { useApp, useData } from '../context/data';
 import { useUi } from '../context/ui';
-import { monthAndYear, monthName, shortDay } from '../lib/dates';
+import { daysBetween, monthAndYear, monthName, rangeText, shortDay } from '../lib/dates';
 import { clamp, count, sum } from '../lib/format';
 import { ground, overviewHeight } from '../lib/ground';
 import { usePhone, useWindowHeight, useWindowWidth } from '../lib/motion';
@@ -14,34 +15,11 @@ import { usePanels } from '../panels/usePanels';
 
 let seenBefore = false;
 const GRANULARITIES = [
-  { value: 'day', text: 'By day', defaultSpan: 28 },
-  { value: 'week', text: 'By week', defaultSpan: 25 },
-  { value: 'month', text: 'By month', defaultSpan: 12 },
-  { value: 'year', text: 'By year', defaultSpan: 10 },
+  { value: 'day', text: 'By day', min: 2, max: 60, note: '2 to 60 days' },
+  { value: 'week', text: 'By week', min: 14, max: 365, note: '2 weeks to 1 year' },
+  { value: 'month', text: 'By month', min: 32, max: 730, note: '2 to 24 months' },
+  { value: 'year', text: 'By year', min: 365, max: 36500, note: 'at least 1 year (all available)' },
 ];
-const SPANS = {
-  day: [
-    { value: 7, text: 'last 7 days' },
-    { value: 14, text: 'last 14 days' },
-    { value: 28, text: 'last 28 days' },
-    { value: 60, text: 'last 60 days' },
-  ],
-  week: [
-    { value: 8, text: 'last 8 weeks' },
-    { value: 12, text: 'last 12 weeks' },
-    { value: 25, text: 'last 25 weeks' },
-    { value: 52, text: 'last 52 weeks' },
-  ],
-  month: [
-    { value: 6, text: 'last 6 months' },
-    { value: 12, text: 'last 12 months' },
-    { value: 24, text: 'all months' },
-  ],
-  year: [
-    { value: 2, text: 'last 2 years' },
-    { value: 10, text: 'all years' },
-  ],
-};
 
 function labelFor(key, gran) {
   if (!key) return '';
@@ -52,8 +30,9 @@ function labelFor(key, gran) {
 }
 
 export default function Overview() {
-  const { overviewBy, overviewSpan } = useApp();
-  const { data, error } = useData(`/overview?by=${overviewBy}&span=${overviewSpan}`);
+  const { overviewBy, overviewRange } = useApp();
+  const qs = `by=${overviewBy}${overviewRange.start ? `&start=${overviewRange.start}` : ''}${overviewRange.end ? `&end=${overviewRange.end}` : ''}`;
+  const { data, error } = useData(`/overview?${qs}`);
   if (!data) return error && <LoadFailed error={error} />;
   return (
     <>
@@ -88,16 +67,77 @@ function BareGround() {
   );
 }
 
+function RangePicker({ data, gran, range, onApply }) {
+  const close = useClose();
+  const rule = GRANULARITIES.find((g) => g.value === gran) || GRANULARITIES[1];
+  const [start, setStart] = useState(range.start || data.first_day);
+  const [end, setEnd] = useState(range.end || data.last_day);
+  const [err, setErr] = useState('');
+
+  const apply = (e) => {
+    e.preventDefault();
+    if (!start || !end) {
+      setErr('Pick both a start and end date.');
+      return;
+    }
+    if (start > end) {
+      setErr('Start date must be before end date.');
+      return;
+    }
+    const days = daysBetween(start, end) + 1;
+    if (days < rule.min) {
+      setErr(`Pick at least ${rule.note} for "${rule.text}".`);
+      return;
+    }
+    if (days > rule.max) {
+      setErr(`Maximum for "${rule.text}" is ${rule.note}. Switch to a wider view for longer ranges.`);
+      return;
+    }
+    onApply({ start, end });
+    close();
+  };
+
+  return (
+    <form onSubmit={apply} style={{ width: 290, padding: '8px 10px', display: 'grid', gap: 12 }}>
+      <p className="quiet" style={{ fontSize: 13.5 }}>
+        {rule.text} fits <b>{rule.note}</b>.
+      </p>
+      <label className="field" style={{ marginTop: 0 }}>
+        <span>Start date</span>
+        <input type="date" min={data.min_date} max={data.max_date} value={start} onChange={(e) => { setStart(e.target.value); setErr(''); }} />
+      </label>
+      <label className="field" style={{ marginTop: 0 }}>
+        <span>End date</span>
+        <input type="date" min={data.min_date} max={data.max_date} value={end} onChange={(e) => { setEnd(e.target.value); setErr(''); }} />
+      </label>
+      {err && <p className="alert" style={{ fontSize: 13.5 }}>{err}</p>}
+      <div className="line-up" style={{ gap: 10 }}>
+        <button
+          type="button"
+          className="quiet link-btn"
+          onClick={() => {
+            onApply({ start: '', end: '' });
+            close();
+          }}
+        >
+          Reset
+        </button>
+        <button className="btn-main grow" style={{ height: 40 }}>
+          Apply
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function Sales({ data }) {
-  const { money, overviewBy, setOverviewBy, overviewSpan, setOverviewSpan } = useApp();
+  const { money, overviewBy, setOverviewBy, overviewRange, setOverviewRange } = useApp();
   const { openPanel } = useUi();
   const height = overviewHeight(useWindowHeight());
   const headline = useRef(null);
   const months = data.months;
-  const best = months.reduce((a, b) => (b.sales > a.sales ? b : a));
+  const best = months.length ? months.reduce((a, b) => (b.sales > a.sales ? b : a)) : null;
   const latest = months.at(-1);
-  const spanChoices = SPANS[overviewBy] || SPANS.week;
-  const spanLabel = spanChoices.find((s) => s.value === overviewSpan)?.text || spanChoices.at(-1).text;
 
   const pickGran = (event) => {
     event.stopPropagation();
@@ -111,19 +151,26 @@ function Sales({ data }) {
           options={GRANULARITIES}
           onPick={(g) => {
             setOverviewBy(g);
-            setOverviewSpan(GRANULARITIES.find((x) => x.value === g).defaultSpan);
+            setOverviewRange({ start: '', end: '' });
           }}
         />
       ),
     });
   };
-  const pickSpan = (event) => {
+  const pickRange = (event) => {
     event.stopPropagation();
     openPanel({
       kind: 'menu',
-      label: 'Timeframe',
+      label: 'Pick dates',
       anchor: event.currentTarget,
-      content: <Picker value={overviewSpan} options={spanChoices} onPick={setOverviewSpan} />,
+      content: (
+        <RangePicker
+          data={data}
+          gran={overviewBy}
+          range={overviewRange}
+          onApply={setOverviewRange}
+        />
+      ),
     });
   };
 
@@ -133,22 +180,24 @@ function Sales({ data }) {
         <h1 tabIndex={-1}>
           <RollingNumber value={data.total} format={money.rough} />
           <br />
-          since {monthName(`${months[0].month}-01`)}.
+          {months.length ? `since ${monthName(`${months[0].month}-01`)}.` : 'in this range.'}
         </h1>
-        <p>
-          {best !== latest && (
-            <span className="wide-only">{monthName(`${best.month}-01`)} laid down the most. </span>
-          )}
-          {monthName(`${latest.month}-01`)} has added {money.rough(latest.sales)} so far.
-        </p>
+        {latest && (
+          <p>
+            {best && best !== latest && (
+              <span className="wide-only">{monthName(`${best.month}-01`)} laid down the most. </span>
+            )}
+            {monthName(`${latest.month}-01`)} has added {money.rough(latest.sales)} so far.
+          </p>
+        )}
         <p className="headline-note" style={{ pointerEvents: 'auto' }}>
           Shown{' '}
           <button type="button" className="underlined" style={{ fontWeight: 600 }} onClick={pickGran}>
             by {overviewBy}
           </button>
           {' · '}
-          <button type="button" className="underlined" style={{ fontWeight: 600 }} onClick={pickSpan}>
-            {spanLabel}
+          <button type="button" className="underlined" style={{ fontWeight: 600 }} onClick={pickRange}>
+            {rangeText(data.first_day, data.last_day)}
           </button>
         </p>
       </div>

@@ -108,6 +108,7 @@ function userOut(shop) {
     id: currentUser.id,
     name: currentUser.name,
     email: currentUser.email,
+    phone: currentUser.phone || '',
     picture: currentUser.picture || '',
     provider: currentUser.provider,
     role: roleInShop(currentUser, shop),
@@ -350,6 +351,26 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
     if (!currentUser) throw new Error('Not signed in');
     return userOut(shop);
   }
+  if (path === '/auth/profile' && method === 'PUT') {
+    if (!currentUser) throw new Error('Not signed in');
+    const name = String(json?.name || '').trim().slice(0, 80);
+    if (!name) throw new Error('Your name cannot be empty.');
+    currentUser = {
+      ...currentUser,
+      name,
+      phone: String(json?.phone || '').trim().slice(0, 40),
+    };
+    await setMeta('current_user', currentUser);
+    // Keep display name updated inside active shop roster too
+    if (shop && Array.isArray(shop.team)) {
+      const m = shop.team.find((x) => x.email === currentUser.email);
+      if (m) {
+        m.name = name;
+        await persistShop(shop);
+      }
+    }
+    return userOut(shop);
+  }
   if (path === '/auth/sign-out') {
     await signOutAll();
     return null;
@@ -478,7 +499,14 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
   if (!shop) throw new Error('No shop is open yet. Create one in Settings → Data.');
 
   // Overview / Insights / Forecast / Reports / Assistant
-  if (path === '/overview') return getOverview(shop, params.get('by') || 'week', Number(params.get('span')) || 0);
+  if (path === '/overview') {
+    return getOverview(
+      shop,
+      params.get('by') || 'week',
+      params.get('start') || '',
+      params.get('end') || '',
+    );
+  }
   if (path === '/insights/performance') {
     const rawDays = params.get('days') || '364';
     return getPerformance(shop, {
