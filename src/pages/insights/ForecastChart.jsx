@@ -74,7 +74,8 @@ export default function ForecastChart({ data }) {
   const marks = history.map((_, i) => i).filter((i) => i % every === 0 && i < past - 1);
   const fmtRate = (n) => (metric === 'revenue' ? money.short(n) : Math.round(n).toLocaleString('en-GB'));
   const speed = `about ${fmtRate(expectedPerBucket)} / ${granularity}`;
-  const labelLeft = phone || width - now < 210;
+  const labelLeft = phone || width - now < 230;
+  const speedY = Math.max(46, Math.min(floor - 12, y(middle) - 10));
   const colour = `var(--c${product?.style ?? 0})`;
 
   return (
@@ -88,14 +89,21 @@ export default function ForecastChart({ data }) {
         >
           <rect className="rock-fill" y={floor} width={width} height={FOOT} />
           {!phone &&
-            levels.map((level) => (
-              <g key={level}>
-                <path className="grid-line" d={`M0 ${y(level)}H${width}`} />
-                <text className="chart-note halo" x={width - edge} y={y(level) - 6} textAnchor="end">
-                  {fmtRate(level)} / {granularity}
-                </text>
-              </g>
-            ))}
+            levels.map((level) => {
+              const ly = y(level);
+              // Skip level label if it sits right on top of the forecast speed label
+              const hideNote = width - now > 120 && Math.abs(ly - 6 - speedY) < 20;
+              return (
+                <g key={level}>
+                  <path className="grid-line" d={`M0 ${ly}H${width}`} />
+                  {!hideNote && (
+                    <text className="chart-note halo" x={width - edge} y={ly - 6} textAnchor="end">
+                      {fmtRate(level)} / {granularity}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
           <Layer d={`M0 ${floor}${ground}L${now} ${floor}Z`} style={product?.style ?? 0} />
 
           <rect
@@ -120,7 +128,7 @@ export default function ForecastChart({ data }) {
             from here it&rsquo;s a guess
           </text>
           {!phone && (
-            <text className="chart-label halo" x={now + 14} y={y(middle) - 10}>
+            <text className="chart-label halo" x={labelLeft ? now - 12 : now + 14} y={speedY} textAnchor={labelLeft ? 'end' : 'start'}>
               {speed}
             </text>
           )}
@@ -133,7 +141,7 @@ export default function ForecastChart({ data }) {
           <text className="rock-note" x={now + (phone ? 6 : 14)} y={floor + 24}>
             {shortDay(addDays(last, 1))}
           </text>
-          {!phone && (
+          {!phone && width - now > 180 && (
             <text className="rock-note" x={width - edge} y={floor + 24} textAnchor="end">
               {shortDay(addDays(last, days))}
             </text>

@@ -55,6 +55,7 @@ const DEMO_USER = {
 let currentUser = null;
 const shopsCache = new Map(); // shopId -> full state
 const driveMeta = new Map(); // shopId -> { driveFolderId, slipsFolderId, savepointsFolderId, manifestFileId, seenSlipNames: Set }
+let googleSampleUsers = new Set(); // emails that explicitly chose to add the sample shop
 let loaded = false;
 
 export async function ensureLoaded() {
@@ -62,6 +63,7 @@ export async function ensureLoaded() {
   loaded = true;
   const savedUser = await getMeta('current_user', null);
   currentUser = savedUser || null;
+  googleSampleUsers = new Set(await getMeta('google_sample_users', []));
   const savedShops = await idb.getAll('shops');
   for (const s of savedShops) shopsCache.set(s.id, s);
   const savedDrive = await idb.getAll('meta');
@@ -71,6 +73,24 @@ export async function ensureLoaded() {
       driveMeta.set(sid, { ...row.value, seenSlipNames: new Set(row.value.seenSlipNames || []) });
     }
   }
+}
+
+async function saveSampleUsers() {
+  await setMeta('google_sample_users', [...googleSampleUsers]);
+}
+
+function visibleShopsFor(user) {
+  const all = [...shopsCache.values()];
+  if (!user) return [];
+  if (user.provider === 'demo') return all;
+  // Signed-in Google users should never inherit the guest "Try demo" shop automatically;
+  // they only see shops they own/joined OR the sample shop if they explicitly chose to load it.
+  return all.filter((s) => {
+    if (s.isSample) return googleSampleUsers.has(user.email);
+    if (!s.ownerEmail) return true;
+    if (s.ownerEmail === user.email) return true;
+    return (s.team || []).some((m) => m.email === user.email);
+  });
 }
 
 async function persistShop(state) {
@@ -87,10 +107,13 @@ async function persistDriveMeta(shopId, meta) {
 }
 
 function getShop(shopId) {
-  if (shopId && shopsCache.has(shopId)) return shopsCache.get(shopId);
-  const all = [...shopsCache.values()];
-  if (!all.length) return null;
-  return all.find((s) => !s.isSample) || all[0];
+  const visible = visibleShopsFor(currentUser);
+  if (shopId) {
+    const match = visible.find((s) => s.id === shopId);
+    if (match) return match;
+  }
+  if (!visible.length) return null;
+  return visible.find((s) => !s.isSample) || visible[0];
 }
 
 function roleInShop(user, shop) {
@@ -384,14 +407,16 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
 
   // Shops list & lifecycle
   if (path === '/shops' && method === 'GET') {
-    const list = [...shopsCache.values()].sort((a, b) => Number(b.isSample) - Number(a.isSample) || a.name.localeCompare(b.name));
+    const list = visibleShopsFor(currentUser).sort(
+      (a, b) => Number(b.isSample) - Number(a.isSample) || a.name.localeCompare(b.name),
+    );
     return list.map(shopSummary);
   }
   if (path === '/shops' && method === 'POST') {
     const name = String(json?.name || '').trim();
     const currency = json?.currency || 'INR';
     if (!name) throw new Error('It needs a name.');
-    if ([...shopsCache.values()].some((s) => s.name.toLowerCase() === name.toLowerCase())) {
+    if (visibleShopsFor(currentUser).some((s) => s.name.toLowerCase() === name.toLowerCase())) {
       throw new Error('You already have a shop with this name.');
     }
     const id = uid('shop');
@@ -434,11 +459,20 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
     shopsCache.delete(DEMO_SHOP_ID);
     const sample = await loadSampleShop();
     await persistShop(sample);
+    if (currentUser?.provider === 'google' && currentUser.email) {
+      googleSampleUsers.add(currentUser.email);
+      await saveSampleUsers();
+    }
     return shopSummary(sample);
   }
   if (path === '/shops/sample' && method === 'DELETE') {
-    await deleteShopRecords(DEMO_SHOP_ID);
-    shopsCache.delete(DEMO_SHOP_ID);
+    if (currentUser?.provider === 'google' && currentUser.email) {
+      googleSampleUsers.delete(currentUser.email);
+      await saveSampleUsers();
+    } else {
+      await deleteShopRecords(DEMO_SHOP_ID);
+      shopsCache.delete(DEMO_SHOP_ID);
+    }
     return null;
   }
   const shopDelMatch = path.match(/^\/shops\/([^/]+)$/);

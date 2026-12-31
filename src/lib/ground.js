@@ -21,7 +21,12 @@ function resting(page, bare) {
   if (page === 'home') {
     const floor = overviewHeight(windowHeight());
     const roll = bare ? 12 : 0;
-    return { floor: floor + HEADER(), scale: floor * (phone ? 0.45 : 0.56), gap: 3, roll };
+    const head = document.querySelector('.headline')?.getBoundingClientRect();
+    const headClear = head ? Math.max(0, head.bottom - HEADER() + 18) : 185;
+    // Keep the tallest rock peak comfortably below the headline (especially on "By year"!)
+    const maxScale = Math.max(120, floor - headClear);
+    const scale = Math.min(floor * (phone ? 0.44 : 0.56), maxScale);
+    return { floor: floor + HEADER(), scale, gap: 3, roll };
   }
   if (page === 'sign-in') {
     return { floor: height, scale: height * (phone ? 0.31 : 0.43), gap: 3, roll: 0 };
@@ -110,15 +115,18 @@ class Ground {
   /** Name each layer at its left end, where it is thick enough to carry a name. */
   showLabels(visible) {
     const x = innerWidth <= 1000 ? 28 : 44;
+    const head = document.querySelector('.headline')?.getBoundingClientRect();
+    const safeY = head ? head.bottom + scrollY + 14 : 0;
     this.labels.forEach((label, n) => {
-      const top = this.drawn[n]?.top[1];
-      const bottom = n ? this.drawn[n - 1]?.top[1] : this.now.floor;
-      const fits = visible && this.names[n] && bottom - top > 15;
+      const top = this.drawn[n]?.top[1] ?? this.drawn[n]?.top[0];
+      const bottom = n ? (this.drawn[n - 1]?.top[1] ?? this.drawn[n - 1]?.top[0]) : this.now.floor;
+      const midY = (top + bottom) / 2 + 5;
+      const fits = visible && this.names[n] && bottom - top > 18 && midY > safeY;
       label.style.opacity = fits ? 1 : 0;
       if (!fits) return;
       label.textContent = this.names[n];
       label.setAttribute('x', x);
-      label.setAttribute('y', (top + bottom) / 2 + 5);
+      label.setAttribute('y', midY);
       label.setAttribute('fill', textOn(n));
     });
   }

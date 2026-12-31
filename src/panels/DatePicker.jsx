@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import Icon from '../components/Icon';
+import CalendarHeader from '../components/CalendarHeader';
 import { useClose } from '../components/Panel';
 import { useApp, useData } from '../context/data';
 import { query } from '../lib/api';
-import { addDays, addMonths, firstOfMonth, longDay, monthAndYear, monthDays } from '../lib/dates';
+import { addDays, addMonths, firstOfMonth, longDay, monthDays } from '../lib/dates';
 import { plural } from '../lib/format';
 
 /** Pick a day, or two for everything between them. */
@@ -12,6 +12,7 @@ export default function DatePicker({ filters, onPick }) {
   const { shop } = useApp();
   const close = useClose();
   const today = shop.today;
+  const minDate = shop.first_sale || addMonths(today, -24);
   const thisMonth = firstOfMonth(today);
   const [start, setStart] = useState(filters.start);
   const [end, setEnd] = useState(filters.end);
@@ -55,25 +56,12 @@ export default function DatePicker({ filters, onPick }) {
         ))}
       </div>
       <div className="calendar-month">
-        <div className="calendar-head">
-          <button
-            className="clear"
-            aria-label="Earlier month"
-            disabled={!shop.first_sale || month <= shop.first_sale}
-            onClick={() => setMonth(addMonths(month, -1))}
-          >
-            <Icon name="left" />
-          </button>
-          <span className="bold">{monthAndYear(month)}</span>
-          <button
-            className="clear"
-            aria-label="Later month"
-            disabled={month >= thisMonth}
-            onClick={() => setMonth(addMonths(month, 1))}
-          >
-            <Icon name="right" />
-          </button>
-        </div>
+        <CalendarHeader
+          month={month}
+          minDate={minDate}
+          maxDate={today}
+          onChange={setMonth}
+        />
         <div className="days">
           {[...'MTWTFSS'].map((letter, i) => (
             <i key={i}>{letter}</i>

@@ -4,10 +4,13 @@ import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import { MenuAction } from '../components/Menu';
 import { useApp } from '../context/data';
+import { useUi } from '../context/ui';
 import { useLook } from '../lib/look';
+import JoinShopDrawer from './JoinShopDrawer';
 
 export default function AccountMenu() {
   const { user, shop, signOut, isManager, isAdmin, demoRole, setDemoRole } = useApp();
+  const { openPanel } = useUi();
   const [look, setLook] = useLook();
   const navigate = useNavigate();
   const isDemo = user?.provider === 'demo' || shop?.is_sample;
@@ -50,6 +53,16 @@ export default function AccountMenu() {
       {isAdmin && (
         <MenuAction icon="team" onClick={() => navigate('/settings/team')}>
           Team
+        </MenuAction>
+      )}
+      {user?.provider === 'google' && (
+        <MenuAction
+          icon="plus"
+          onClick={() =>
+            openPanel({ kind: 'drawer', label: 'Join a shop', content: <JoinShopDrawer /> })
+          }
+        >
+          Join another shop
         </MenuAction>
       )}
       {isDemo && demoRole !== 'admin' && (

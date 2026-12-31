@@ -222,13 +222,20 @@ function Trust({ data, fmt }) {
   if (data.method === 'average') {
     return 'Less than three months of sales history, so this uses a simple daily average for now.';
   }
-  const { check, days, accuracy, baseline_accuracy: baseAcc } = data;
+  const { check, days, accuracy, baseline_accuracy: baseAcc, accuracy_source: source } = data;
   const past = check
     ? `${days} days ago it would have said ${fmt(check.expected)}, and ${fmt(check.sold)} happened. `
     : '';
-  const score = accuracy
-    ? `On unseen future weeks, this averaged ${Math.round(accuracy * 100)}% accuracy (plain average: ${Math.round(baseAcc * 100)}%).`
-    : 'Longer-range projection — use the range as a planning guide.';
+  let score;
+  if (accuracy !== null && source === 'shop_backtest') {
+    score = `Backtested directly on your shop's own past sales: ${Math.round(accuracy * 100)}% accuracy (plain 8-week average: ${Math.round(baseAcc * 100)}%).`;
+  } else if (accuracy !== null && source === 'sample_holdout') {
+    score = `On the sample dataset's unseen test weeks, this averaged ${Math.round(accuracy * 100)}% accuracy (plain average: ${Math.round(baseAcc * 100)}%).`;
+  } else if (days <= 30) {
+    score = 'Not enough history in this shop yet to measure backtest accuracy — treat the range as a planning guide.';
+  } else {
+    score = 'Longer-range projection — use the range as a planning guide.';
+  }
   return `${past}${score}${shop.is_sample && data.scope === 'product' ? ' Single wholesale items fluctuate more than shop or category totals.' : ''}`;
 }
 

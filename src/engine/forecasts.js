@@ -189,7 +189,42 @@ export function buildDailyMatrix(shop, asOfDay) {
   return { firstDay, span, asOfDay, shopUnits, shopRevenue, byProduct, byProductRev, byCategory, catRevenue, byCustomer, byCustomerRev };
 }
 
-function predictSeries(series, refShop, modelKey, days, granularity, asOfDay) {
+function liveBacktest(series, refShop, cfg, horizon) {
+  // Run up to 3 honest non-overlapping rolling origin checks directly on this shop's own history.
+  const n = series.length;
+  const maxOrigins = 3;
+  let modErr = 0;
+  let baseErr = 0;
+  let actualSum = 0;
+  let checks = 0;
+  for (let k = 1; k <= maxOrigins; k += 1) {
+    const endIdx = n - (k - 1) * horizon;
+    const cut = endIdx - horizon;
+    if (cut < MIN_HISTORY) break;
+    const past = series.slice(0, cut);
+    const pastRef = refShop.slice(0, cut);
+    if (firstBusyOffset(pastRef) < MIN_HISTORY) break;
+    const actual = sum(series.slice(cut, endIdx));
+    const predMod = Math.max(0, ewma(past.slice(-cfg.window_days), cfg.alpha) * seasonalLift(pastRef, horizon, cfg.seasonal_shrink) * horizon);
+    const baseWindow = past.slice(Math.max(0, past.length - 56));
+    const predBase = (sum(baseWindow) / Math.max(1, baseWindow.length)) * horizon;
+    modErr += Math.abs(actual - predMod);
+    baseErr += Math.abs(actual - predBase);
+    actualSum += actual;
+    checks += 1;
+  }
+  if (!checks || actualSum <= 0) return null;
+  const modWape = modErr / actualSum;
+  const baseWape = baseErr / actualSum;
+  return {
+    checks,
+    wape: modWape,
+    accuracy: Math.max(0, Math.min(1, 1 - modWape)),
+    baseline_accuracy: Math.max(0, Math.min(1, 1 - baseWape)),
+  };
+}
+
+function predictSeries(series, refShop, modelKey, days, granularity, asOfDay, isSample = false) {
   const cfg = MODEL_PARAMS[modelKey] || MODEL_PARAMS.product_units;
   const knownDays = firstBusyOffset(refShop);
   const window = series.slice(Math.max(0, series.length - cfg.window_days));
@@ -239,7 +274,31 @@ function predictSeries(series, refShop, modelKey, days, granularity, asOfDay) {
     }
   }
 
-  const evalRow = EVALUATION.results[modelKey]?.[multKey];
+  // Honest accuracy: only use the exported Online Retail II hold-out score on the sample shop.
+  // For any user-uploaded shop, run a real live rolling backtest on that shop's own history!
+  let accuracy = null;
+  let baselineAccuracy = null;
+  let usualError = 0.25;
+  let accuracySource = 'none';
+  if (days <= 30 && method === 'model') {
+    if (isSample) {
+      const evalRow = EVALUATION.results[modelKey]?.[multKey];
+      if (evalRow) {
+        accuracy = evalRow.model_accuracy;
+        baselineAccuracy = evalRow.baseline_8wk_accuracy;
+        usualError = evalRow.model_wape;
+        accuracySource = 'sample_holdout';
+      }
+    } else {
+      const bt = liveBacktest(series, refShop, cfg, days);
+      if (bt) {
+        accuracy = bt.accuracy;
+        baselineAccuracy = bt.baseline_accuracy;
+        usualError = bt.wape;
+        accuracySource = 'shop_backtest';
+      }
+    }
+  }
   const buckets = bucketSeries(series, asOfDay, granularity);
   return {
     days,
@@ -252,9 +311,10 @@ function predictSeries(series, refShop, modelKey, days, granularity, asOfDay) {
     buckets,
     history: Array.from(series.slice(Math.max(0, series.length - 56)), (v) => Math.round(sanitize(v))),
     check,
-    usual_error: evalRow ? evalRow.model_wape : 0.25,
-    accuracy: days <= 30 && evalRow ? evalRow.model_accuracy : null,
-    baseline_accuracy: days <= 30 && evalRow ? evalRow.baseline_8wk_accuracy : null,
+    usual_error: usualError,
+    accuracy,
+    baseline_accuracy: baselineAccuracy,
+    accuracy_source: accuracySource,
   };
 }
 
@@ -267,12 +327,13 @@ export function forecastTarget(
   const safeDays = clamp(Number(days) || 14, 7, 365);
   const gran = ['day', 'week', 'month', 'year'].includes(granularity) ? granularity : 'day';
   const met = metric === 'revenue' ? 'revenue' : 'units';
+  const isSample = Boolean(shop.isSample);
 
   if (scope === 'shop') {
     const series = met === 'revenue' ? mat.shopRevenue : mat.shopUnits;
     const key = met === 'revenue' ? 'shop_revenue' : 'shop_units';
     return {
-      ...predictSeries(series, series, key, safeDays, gran, asOfDay),
+      ...predictSeries(series, series, key, safeDays, gran, asOfDay, isSample),
       last_day: asOfDay,
       scope: 'shop',
       metric: met,
@@ -285,7 +346,7 @@ export function forecastTarget(
     const ref = met === 'revenue' ? mat.shopRevenue : mat.shopUnits;
     const key = met === 'revenue' ? 'category_revenue' : 'category_units';
     return {
-      ...predictSeries(series, ref, key, safeDays, gran, asOfDay),
+      ...predictSeries(series, ref, key, safeDays, gran, asOfDay, isSample),
       last_day: asOfDay,
       scope: 'category',
       metric: met,
@@ -297,7 +358,7 @@ export function forecastTarget(
     const series = (met === 'revenue' ? mat.byCustomerRev : mat.byCustomer).get(name) || new Float64Array(mat.span);
     const ref = met === 'revenue' ? mat.shopRevenue : mat.shopUnits;
     return {
-      ...predictSeries(series, ref, 'product_units', safeDays, gran, asOfDay),
+      ...predictSeries(series, ref, 'product_units', safeDays, gran, asOfDay, false),
       last_day: asOfDay,
       scope: 'customer',
       metric: met,
@@ -308,7 +369,7 @@ export function forecastTarget(
   const series = (met === 'revenue' ? mat.byProductRev : mat.byProduct).get(Number(targetId)) || new Float64Array(mat.span);
   const style = prod ? shop.categories.find((c) => c.id === prod.categoryId)?.style ?? 0 : 0;
   return {
-    ...predictSeries(series, mat.shopUnits, 'product_units', safeDays, gran, asOfDay),
+    ...predictSeries(series, mat.shopUnits, 'product_units', safeDays, gran, asOfDay, isSample),
     last_day: asOfDay,
     scope: 'product',
     metric: met,

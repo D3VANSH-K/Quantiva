@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import CalendarHeader from '../components/CalendarHeader';
 import { useClose } from '../components/Panel';
 import { Picker } from '../components/Menu';
 import { LoadFailed, Title } from '../components/Page';
 import RollingNumber from '../components/RollingNumber';
 import { useApp, useData } from '../context/data';
 import { useUi } from '../context/ui';
-import { daysBetween, monthAndYear, monthName, rangeText, shortDay } from '../lib/dates';
+import { addDays, daysBetween, firstOfMonth, longDay, monthAndYear, monthDays, monthName, rangeText, shortDay } from '../lib/dates';
 import { clamp, count, sum } from '../lib/format';
 import { ground, overviewHeight } from '../lib/ground';
 import { usePhone, useWindowHeight, useWindowWidth } from '../lib/motion';
@@ -67,66 +68,165 @@ function BareGround() {
   );
 }
 
+function presetsFor(gran, minDate, maxDate) {
+  const clampStart = (d) => (d < minDate ? minDate : d);
+  if (gran === 'day') {
+    return [
+      ['Last 7 days', clampStart(addDays(maxDate, -6)), maxDate],
+      ['Last 14 days', clampStart(addDays(maxDate, -13)), maxDate],
+      ['Last 28 days', clampStart(addDays(maxDate, -27)), maxDate],
+      ['Max 60 days', clampStart(addDays(maxDate, -59)), maxDate],
+    ];
+  }
+  if (gran === 'week') {
+    return [
+      ['Last 12 weeks', clampStart(addDays(maxDate, -83)), maxDate],
+      ['Last 25 weeks', clampStart(addDays(maxDate, -174)), maxDate],
+      ['Last 12 months', clampStart(addDays(maxDate, -364)), maxDate],
+    ];
+  }
+  if (gran === 'month') {
+    return [
+      ['Last 6 months', clampStart(addDays(maxDate, -182)), maxDate],
+      ['Last 12 months', clampStart(addDays(maxDate, -364)), maxDate],
+      ['Max 24 months', clampStart(addDays(maxDate, -729)), maxDate],
+    ];
+  }
+  return [['All available years', minDate, maxDate]];
+}
+
 function RangePicker({ data, gran, range, onApply }) {
   const close = useClose();
   const rule = GRANULARITIES.find((g) => g.value === gran) || GRANULARITIES[1];
   const [start, setStart] = useState(range.start || data.first_day);
   const [end, setEnd] = useState(range.end || data.last_day);
+  const [month, setMonth] = useState(firstOfMonth(range.end || data.last_day));
   const [err, setErr] = useState('');
+  const { offset, days } = monthDays(month);
+  const curRange = { start, end: end || start };
 
-  const apply = (e) => {
-    e.preventDefault();
-    if (!start || !end) {
+  const validateAndApply = (s, e) => {
+    if (!s || !e) {
       setErr('Pick both a start and end date.');
       return;
     }
-    if (start > end) {
-      setErr('Start date must be before end date.');
-      return;
-    }
-    const days = daysBetween(start, end) + 1;
-    if (days < rule.min) {
+    const lo = s <= e ? s : e;
+    const hi = s <= e ? e : s;
+    const span = daysBetween(lo, hi) + 1;
+    if (span < rule.min) {
       setErr(`Pick at least ${rule.note} for "${rule.text}".`);
       return;
     }
-    if (days > rule.max) {
+    if (span > rule.max) {
       setErr(`Maximum for "${rule.text}" is ${rule.note}. Switch to a wider view for longer ranges.`);
       return;
     }
-    onApply({ start, end });
+    onApply({ start: lo, end: hi });
     close();
   };
 
+  const choose = (day) => {
+    setErr('');
+    if (!start || end) {
+      setStart(day);
+      setEnd('');
+    } else if (day < start) {
+      setStart(day);
+      setEnd(start);
+    } else {
+      setEnd(day);
+    }
+  };
+
+  const position = (day) => {
+    if (!start || day < curRange.start || day > curRange.end) return '';
+    return `in-range ${day === curRange.start ? 'range-start' : ''} ${day === curRange.end ? 'range-end' : ''}`;
+  };
+
+  const presets = presetsFor(gran, data.min_date, data.max_date);
+
   return (
-    <form onSubmit={apply} style={{ width: 290, padding: '8px 10px', display: 'grid', gap: 12 }}>
-      <p className="quiet" style={{ fontSize: 13.5 }}>
-        {rule.text} fits <b>{rule.note}</b>.
-      </p>
-      <label className="field" style={{ marginTop: 0 }}>
-        <span>Start date</span>
-        <input type="date" min={data.min_date} max={data.max_date} value={start} onChange={(e) => { setStart(e.target.value); setErr(''); }} />
-      </label>
-      <label className="field" style={{ marginTop: 0 }}>
-        <span>End date</span>
-        <input type="date" min={data.min_date} max={data.max_date} value={end} onChange={(e) => { setEnd(e.target.value); setErr(''); }} />
-      </label>
-      {err && <p className="alert" style={{ fontSize: 13.5 }}>{err}</p>}
-      <div className="line-up" style={{ gap: 10 }}>
+    <div className="calendar">
+      <div>
+        {presets.map(([label, s, e]) => (
+          <button
+            key={label}
+            type="button"
+            className="option"
+            onClick={() => {
+              onApply({ start: s, end: e });
+              close();
+            }}
+          >
+            {label}
+          </button>
+        ))}
         <button
           type="button"
-          className="quiet link-btn"
+          className="option"
           onClick={() => {
             onApply({ start: '', end: '' });
             close();
           }}
         >
-          Reset
-        </button>
-        <button className="btn-main grow" style={{ height: 40 }}>
-          Apply
+          Default view
         </button>
       </div>
-    </form>
+      <div className="calendar-month">
+        <CalendarHeader
+          month={month}
+          minDate={data.min_date}
+          maxDate={data.max_date}
+          onChange={setMonth}
+        />
+        <div className="days">
+          {[...'MTWTFSS'].map((letter, i) => (
+            <i key={i}>{letter}</i>
+          ))}
+          {days.map((day, i) => (
+            <button
+              key={day}
+              type="button"
+              className={position(day)}
+              style={i ? undefined : { gridColumnStart: offset + 1 }}
+              aria-label={longDay(day)}
+              aria-pressed={Boolean(position(day))}
+              disabled={day < data.min_date || day > data.max_date}
+              onClick={() => choose(day)}
+            >
+              {i + 1}
+            </button>
+          ))}
+        </div>
+        <p className="quiet" style={{ fontSize: 13, marginTop: 10 }}>
+          {rule.text}: {rule.note}.
+        </p>
+        {err && (
+          <p className="alert" style={{ fontSize: 13.5, marginTop: 6 }} role="alert">
+            {err}
+          </p>
+        )}
+        <div className="calendar-foot">
+          <button
+            type="button"
+            className="quiet link-btn"
+            onClick={() => {
+              onApply({ start: '', end: '' });
+              close();
+            }}
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            className="btn-main"
+            onClick={() => validateAndApply(curRange.start, curRange.end)}
+          >
+            Apply
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -174,20 +274,28 @@ function Sales({ data }) {
     });
   };
 
+  const multiYear = data.first_day?.slice(0, 4) !== data.last_day?.slice(0, 4);
+  const sinceLabel = months.length
+    ? multiYear || overviewBy === 'year'
+      ? `since ${monthAndYear(`${months[0].month}-01`)}.`
+      : `since ${monthName(`${months[0].month}-01`)}.`
+    : 'in this range.';
   return (
     <Weeks data={data} height={height} headline={headline}>
       <div className="headline arrive" ref={headline}>
         <h1 tabIndex={-1}>
           <RollingNumber value={data.total} format={money.rough} />
           <br />
-          {months.length ? `since ${monthName(`${months[0].month}-01`)}.` : 'in this range.'}
+          {sinceLabel}
         </h1>
         {latest && (
           <p>
             {best && best !== latest && (
-              <span className="wide-only">{monthName(`${best.month}-01`)} laid down the most. </span>
+              <span className="wide-only">
+                {multiYear ? monthAndYear(`${best.month}-01`) : monthName(`${best.month}-01`)} laid down the most.{' '}
+              </span>
             )}
-            {monthName(`${latest.month}-01`)} has added {money.rough(latest.sales)} so far.
+            {multiYear ? monthAndYear(`${latest.month}-01`) : monthName(`${latest.month}-01`)} has added {money.rough(latest.sales)} so far.
           </p>
         )}
         <p className="headline-note" style={{ pointerEvents: 'auto' }}>
@@ -274,6 +382,13 @@ function Weeks({ data, height, headline, children }) {
       }}
     >
       {children}
+      {overviewBy === 'year' && labels.length > 0 && (
+        <div className="axis-ticks" aria-hidden="true">
+          {labels.map((lbl, i) => (
+            <span key={`${lbl}-${i}`}>{lbl}</span>
+          ))}
+        </div>
+      )}
       <div className="core" ref={line}>
         <div className={`tip ${idx < cols * 0.45 ? 'to-left' : ''}`}>
           {layer === null ? day : `${data.layers[layer].name}, ${day}`}

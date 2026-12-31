@@ -92,6 +92,19 @@ describe('analytics & forecasting', () => {
     expect(dormant.method).toBe('dormant');
     expect(dormant.expected).toBe(0);
   });
+
+  it('backtests uploaded shops on their own history instead of borrowing sample accuracy', () => {
+    const s = emptyShopState({ id: 'own_1', name: 'Own Shop', currency: 'INR', clock: '2026-12-10' });
+    applyEvent(s, makeEvent('own_1', 'product.add', { name: 'Tea', category: 'Drinks', price: 100, cost: 50, stock: 5000, minimum: 10 }));
+    for (let i = 150; i >= 0; i -= 1) {
+      const d = new Date(Date.parse('2026-12-10T00:00:00Z') - i * 86_400_000).toISOString().slice(0, 10);
+      applyEvent(s, makeEvent('own_1', 'sale.record', { productId: 1, quantity: 5, date: d, customer: 'Walk-in' }));
+    }
+    const fc = forecastTarget(s, '2026-12-10', { scope: 'shop', days: 14 });
+    expect(fc.method).toBe('model');
+    expect(fc.accuracy_source).toBe('shop_backtest');
+    expect(fc.accuracy).toBeGreaterThan(0.9);
+  });
 });
 
 describe('upgraded assistant', () => {

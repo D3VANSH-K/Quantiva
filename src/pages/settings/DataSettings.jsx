@@ -12,6 +12,7 @@ import { fullDay, monthAndYear } from '../../lib/dates';
 import { saveFile, toCsv } from '../../lib/files';
 import { count, plural } from '../../lib/format';
 import ImportPanel from '../../panels/ImportPanel';
+import JoinShopDrawer from '../../panels/JoinShopDrawer';
 import ShopForm from '../../panels/ShopForm';
 import { Setting, SettingsPage } from './SettingsPage';
 
@@ -53,6 +54,7 @@ function CurrentShop() {
   const { data } = useData('/overview');
   const { openPanel, say } = useUi();
   const newShop = () => openPanel({ kind: 'drawer', label: 'New shop', content: <ShopForm /> });
+  const joinShop = () => openPanel({ kind: 'drawer', label: 'Join a shop', content: <JoinShopDrawer /> });
   const choose = (id) => {
     if (id === shop.id) return;
     chooseShop(id);
@@ -105,6 +107,9 @@ function CurrentShop() {
                     <hr />
                     <MenuAction icon="plus" onClick={newShop}>
                       Start a new shop
+                    </MenuAction>
+                    <MenuAction icon="team" onClick={joinShop}>
+                      Join another owner&rsquo;s shop
                     </MenuAction>
                   </Picker>
                 ),
@@ -353,7 +358,7 @@ function StartOver() {
           {hasSample ? 'Reset demo shop' : 'Restore demo shop'}
         </button>
       </div>
-      {hasSample && shops.length > 1 && (
+      {hasSample && (
         <div className="line-up wraps start-over">
           <span className="grow">Remove the demo shop from your workspace.</span>
           <button
@@ -361,7 +366,7 @@ function StartOver() {
             onClick={() =>
               ask(
                 'Remove demo shop?',
-                'You can always bring it back later from here.',
+                'You can always bring it back later from Settings → Data or during setup.',
                 'Remove demo',
                 async () => {
                   await api.delete('/shops/sample');

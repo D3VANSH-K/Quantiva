@@ -82,15 +82,67 @@ export default function SignIn() {
 
 export function Onboarding() {
   const { user, setUser, chooseShop, signOut } = useApp();
-  const { openPanel } = useUi();
-  const [mode, setMode] = useState('start');
+  const { openPanel, say } = useUi();
+  const [mode, setMode] = useState('choose'); // 'choose' | 'upload' | 'start' | 'join'
   const [displayName, setDisplayName] = useState(user?.name || '');
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('INR');
+  const [file, setFile] = useState(null);
   const [folderId, setFolderId] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  const saveDisplayName = async () => {
+    if (displayName.trim() && displayName.trim() !== user?.name) {
+      const updated = await api.put('/auth/profile', { name: displayName.trim() });
+      setUser(updated);
+    }
+  };
+
+  const trySample = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await saveDisplayName();
+      const sample = await api.post('/shops/sample');
+      chooseShop(sample.id);
+      say('Sample shop ready. Remove it anytime in Settings → Data.');
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  const uploadAndStart = async (e) => {
+    e.preventDefault();
+    if (!file) {
+      setError('Choose a CSV file with your products or past sales.');
+      return;
+    }
+    if (!name.trim()) {
+      setError('Give your shop a name.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    let created = null;
+    try {
+      await saveDisplayName();
+      created = await api.post('/shops', { name: name.trim(), currency });
+      await api.upload('/shops/import', file, { shop: created.id });
+      chooseShop(created.id);
+      say(
+        <>
+          <b>{created.name}</b> is ready with your data.
+        </>,
+      );
+    } catch (err) {
+      if (created) await api.delete(`/shops/${created.id}`).catch(() => {});
+      setError(err.message);
+      setBusy(false);
+    }
+  };
 
   const create = async (e) => {
     e.preventDefault();
@@ -101,10 +153,7 @@ export function Onboarding() {
     setBusy(true);
     setError('');
     try {
-      if (displayName.trim() && displayName.trim() !== user?.name) {
-        const updated = await api.put('/auth/profile', { name: displayName.trim() });
-        setUser(updated);
-      }
+      await saveDisplayName();
       const shop = await api.post('/shops', { name: name.trim(), currency });
       chooseShop(shop.id);
     } catch (err) {
@@ -122,10 +171,7 @@ export function Onboarding() {
     setBusy(true);
     setError('');
     try {
-      if (displayName.trim() && displayName.trim() !== user?.name) {
-        const updated = await api.put('/auth/profile', { name: displayName.trim() });
-        setUser(updated);
-      }
+      await saveDisplayName();
       let id = folderId.trim();
       let inv = code.trim();
       const m = id.match(/\/join\/([^/]+)\/([^/?#]+)/);
@@ -142,86 +188,196 @@ export function Onboarding() {
   };
 
   const currText = (c) => `${CURRENCIES[c].name}, ${CURRENCIES[c].sign}`;
+  const firstName = (user?.name || '').split(' ')[0] || 'there';
+
   return (
     <div className="sign-in">
       <Title>Get started</Title>
       <b className="brand">Quantiva</b>
       <div className="arrive">
-        <h1>Start your shop, or join one.</h1>
+        <h1>Welcome, {firstName}.</h1>
         <p className="subtitle">
-          Owners keep their shop in their own Google Drive. Managers and staff join with an invite link.
+          Bring in your own shop records, or explore Quantiva first with a real retail sample dataset.
+          If a shop owner invited you, paste their invite link to jump straight in.
         </p>
       </div>
-      <form className="arrive late-1" onSubmit={mode === 'start' ? create : join}>
-        <div className="switch" style={{ marginBottom: 18 }}>
-          <i style={mode === 'join' ? { transform: 'translateX(100%)' } : undefined} />
-          <button type="button" className={mode === 'start' ? 'on' : ''} onClick={() => { setMode('start'); setError(''); }}>
-            Start my shop
-          </button>
-          <button type="button" className={mode === 'join' ? 'on' : ''} onClick={() => { setMode('join'); setError(''); }}>
-            Join a shop
-          </button>
-        </div>
-        <Field
-          label="Your display name"
-          placeholder="How your name appears on sales"
-          maxLength={80}
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-        />
-        {mode === 'start' ? (
-          <>
-            <Field label="Shop name" placeholder="e.g. Meera Corner Store" value={name} onChange={(e) => setName(e.target.value)} />
-            <SelectField
-              label="Currency"
-              value={currText(currency)}
-              onOpen={(anchor) =>
-                openPanel({
-                  kind: 'menu',
-                  label: 'Currency',
-                  anchor,
-                  content: (
-                    <Picker
-                      value={currency}
-                      onPick={setCurrency}
-                      options={Object.keys(CURRENCIES).map((c) => ({ value: c, text: currText(c) }))}
-                    />
-                  ),
-                })
-              }
-            />
-          </>
-        ) : (
-          <>
-            <Field
-              label="Invite link or shop ID"
-              placeholder="Paste the link your owner sent"
-              value={folderId}
-              onChange={(e) => setFolderId(e.target.value)}
-            />
-            <Field
-              label="Invite code (if not in the link)"
-              placeholder="6-letter code"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-            />
-          </>
-        )}
-        {error && (
-          <p className="alert sign-in-error" role="alert">
-            {error}
+      {mode === 'choose' ? (
+        <div className="sign-in-card arrive late-1">
+          <h2>Set up your workspace</h2>
+          <p className="quiet" style={{ marginTop: 6 }}>
+            Everything stays in your browser and your own Google Drive — no extra server or account needed.
           </p>
-        )}
-        <div className="line-up sign-in-buttons">
-          <button className="btn-main btn-tall" disabled={busy}>
-            {busy ? 'Working…' : mode === 'start' ? 'Create shop' : 'Join shop'}
-          </button>
-          <button type="button" className="quiet link-btn" onClick={signOut}>
-            Sign out
-          </button>
+          <div style={{ display: 'grid', gap: 12, marginTop: 22 }}>
+            <button
+              type="button"
+              className="btn-main btn-big"
+              disabled={busy}
+              onClick={() => {
+                setMode('upload');
+                setError('');
+              }}
+            >
+              Upload your dataset
+            </button>
+            <button
+              type="button"
+              className="btn-line btn-big"
+              disabled={busy}
+              onClick={trySample}
+            >
+              {busy ? 'Loading sample…' : 'Explore sample shop'}
+            </button>
+          </div>
+          {error && (
+            <p className="alert sign-in-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div
+            className="line-up wraps"
+            style={{
+              marginTop: 22,
+              paddingTop: 14,
+              borderTop: '1px solid var(--rule)',
+              justifyContent: 'space-between',
+              gap: 10,
+              fontSize: 14.5,
+            }}
+          >
+            <button
+              type="button"
+              className="underlined quiet"
+              onClick={() => {
+                setMode('start');
+                setError('');
+              }}
+            >
+              Start empty shop
+            </button>
+            <button
+              type="button"
+              className="underlined quiet"
+              onClick={() => {
+                setMode('join');
+                setError('');
+              }}
+            >
+              Join with invite link
+            </button>
+            <button type="button" className="quiet" onClick={signOut}>
+              Sign out
+            </button>
+          </div>
         </div>
-      </form>
+      ) : (
+        <form
+          className="arrive late-1"
+          onSubmit={mode === 'upload' ? uploadAndStart : mode === 'start' ? create : join}
+        >
+          <h2>
+            {mode === 'upload'
+              ? 'Upload your dataset'
+              : mode === 'start'
+                ? 'Start an empty shop'
+                : 'Join a shared shop'}
+          </h2>
+          <Field
+            label="Your display name"
+            placeholder="How your name appears on sales"
+            maxLength={80}
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+          />
+          {mode === 'upload' && (
+            <label className="field">
+              <span>CSV file (products or past sales)</span>
+              <input
+                type="file"
+                accept=".csv,.txt,.tsv"
+                style={{ paddingTop: 10, fontSize: 15, borderBottom: 0 }}
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] || null);
+                  setError('');
+                }}
+              />
+            </label>
+          )}
+          {(mode === 'upload' || mode === 'start') && (
+            <>
+              <Field
+                label="Shop name"
+                placeholder="e.g. Meera Corner Store"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <SelectField
+                label="Currency"
+                value={currText(currency)}
+                onOpen={(anchor) =>
+                  openPanel({
+                    kind: 'menu',
+                    label: 'Currency',
+                    anchor,
+                    content: (
+                      <Picker
+                        value={currency}
+                        onPick={setCurrency}
+                        options={Object.keys(CURRENCIES).map((c) => ({
+                          value: c,
+                          text: currText(c),
+                        }))}
+                      />
+                    ),
+                  })
+                }
+              />
+            </>
+          )}
+          {mode === 'join' && (
+            <>
+              <Field
+                label="Invite link or shop ID"
+                placeholder="Paste the link your owner sent"
+                value={folderId}
+                onChange={(e) => setFolderId(e.target.value)}
+              />
+              <Field
+                label="Invite code (if not in the link)"
+                placeholder="6-letter code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+              />
+            </>
+          )}
+          {error && (
+            <p className="alert sign-in-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="line-up sign-in-buttons">
+            <button className="btn-main btn-tall" disabled={busy}>
+              {busy
+                ? 'Working…'
+                : mode === 'upload'
+                  ? 'Create & import'
+                  : mode === 'start'
+                    ? 'Create shop'
+                    : 'Join shop'}
+            </button>
+            <button
+              type="button"
+              className="quiet link-btn"
+              onClick={() => {
+                setMode('choose');
+                setError('');
+              }}
+            >
+              Back
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }
