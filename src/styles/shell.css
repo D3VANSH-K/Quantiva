@@ -1,0 +1,128 @@
+/* top bar */
+.ground {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  padding: 21px var(--pad) 21px;
+  font-weight: 500;
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+header.stuck {
+  background: var(--sky2);
+  box-shadow: 0 1px 0 var(--rule);
+}
+html[data-page='home'] header,
+html[data-page='insights'] header {
+  position: relative;
+}
+.brand {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  margin-right: 18px;
+}
+.links {
+  display: flex;
+  gap: 30px;
+  position: relative;
+}
+.links a,
+.tabs a {
+  color: var(--mute);
+  transition: color 0.2s;
+  padding: 4px 0;
+}
+.links [aria-current],
+.tabs [aria-current] {
+  color: var(--ink);
+}
+.tabs {
+  display: flex;
+  gap: 26px;
+  position: relative;
+  font-size: 17px;
+}
+.tabs [aria-current] {
+  font-weight: 640;
+}
+.underline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 1px;
+  background: var(--ink);
+  transform-origin: 0 0;
+  transition: transform 0.38s var(--out);
+}
+.header-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.header-end button:not(.btn-main) {
+  color: var(--mute);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+}
+.header-end .btn-main {
+  height: 42px;
+}
+.dock {
+  display: none;
+}
+.signed-out header,
+.signed-out .dock {
+  display: none;
+}
+@media (hover: hover) {
+  .links a:hover,
+  .tabs a:hover,
+  .header-end button:not(.btn-main):hover {
+    color: var(--ink);
+  }
+}
+.ground g {
+  transition: opacity 0.2s;
+}
+.ground text {
+  font-size: 14.5px;
+  font-weight: 650;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.ground-edge {
+  fill: none;
+  stroke: var(--sky2);
+  stroke-opacity: 0.5;
+  stroke-width: 1.5;
+}
+.pattern-definitions {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.account-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

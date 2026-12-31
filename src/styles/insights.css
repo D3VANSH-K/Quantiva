@@ -1,0 +1,248 @@
+/* insights */
+.insight-head {
+  padding: 14px var(--pad) 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 30px;
+}
+.insight-head .tabs {
+  padding-top: 6px;
+}
+.plot {
+  display: block;
+  width: 100%;
+  margin-top: auto;
+}
+.two-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 70px;
+  padding: 20px var(--pad) 40px;
+}
+.earner-row {
+  display: grid;
+  grid-template-columns: 24px 1fr 60px 90px;
+  min-height: 33px;
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+}
+.sentence {
+  font-size: 52px;
+  line-height: 1.16;
+  max-width: 20ch;
+}
+.sentence button {
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  display: inline;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+  text-decoration-color: var(--c1);
+  transition: text-decoration-color 0.15s;
+}
+@media (hover: hover) {
+  .sentence button:hover {
+    text-decoration-color: var(--ink);
+  }
+}
+.profit-bar {
+  padding: 9px 0 10px;
+}
+.profit-bar div {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.profit-bar p {
+  height: 24px;
+  border-radius: 5px;
+  background: var(--rock);
+  overflow: hidden;
+}
+.profit-bar i {
+  display: block;
+  height: 100%;
+  transform-origin: 0 0;
+  animation: grow 0.7s var(--out) both;
+  animation-delay: calc(var(--n) * 0.05s);
+}
+.report-layout {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 60px;
+  margin-top: 34px;
+}
+.report-layout nav a {
+  display: block;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  transition: background-color 0.16s;
+}
+.report-layout nav [aria-current] {
+  background: var(--pop);
+  box-shadow: var(--sh1);
+}
+.paper {
+  background: var(--pop);
+  border-radius: 18px;
+  padding: 38px 46px 46px;
+  box-shadow: var(--sh1);
+}
+.paper .paper-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+}
+.paper h2 {
+  font-size: 28px;
+}
+.lead {
+  font-size: 20px;
+  line-height: 1.5;
+  margin: 24px 0 28px;
+  max-width: 46ch;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 26px;
+}
+.facts b {
+  display: block;
+  font-size: 28px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.paper-row {
+  display: grid;
+  grid-template-columns: 1fr 120px 150px;
+  min-height: 50px;
+  padding: 6px 0;
+  column-gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+}
+.insight-note {
+  color: var(--mute);
+  font-size: 18px;
+  margin-top: 12px;
+  max-width: 72ch;
+}
+.plot svg {
+  display: block;
+  width: 100%;
+}
+.plot.columns {
+  margin-top: 34px;
+}
+.two-columns ul {
+  margin-top: 6px;
+}
+.earner-row span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rock-fill {
+  fill: var(--rock);
+}
+.column {
+  cursor: pointer;
+}
+.column-edge {
+  stroke: var(--line);
+}
+.column-name,
+.column-share {
+  stroke-width: 5;
+  paint-order: stroke;
+  font-weight: 680;
+  font-size: 17px;
+}
+.column-share {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+.column-profit {
+  font-size: 15.5px;
+  font-weight: 600;
+  fill: var(--rockink);
+}
+.column-note {
+  font-size: 15px;
+  fill: var(--rockmute);
+}
+.profit-bars {
+  padding: 14px var(--pad) 26px;
+}
+.rock.forecast-foot {
+  flex: 0 1 auto;
+  padding: 16px var(--pad) 34px;
+  display: flex;
+  gap: 14px 60px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.forecast-foot p {
+  flex: 1 1 300px;
+  max-width: 90ch;
+}
+.grid-line {
+  stroke: var(--rule);
+}
+.range-line {
+  stroke-width: 2;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+}
+.guess-line {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.now-line {
+  stroke: var(--ink);
+}
+.now-mark {
+  fill: var(--ink);
+}
+.chart-label {
+  font-size: 16px;
+  font-weight: 650;
+  fill: var(--ink);
+}
+.halo {
+  stroke: var(--sky2);
+  stroke-opacity: 0.75;
+  stroke-width: 4;
+  paint-order: stroke;
+}
+.chart-note {
+  font-size: 14px;
+  fill: var(--mute);
+}
+.rock-note {
+  font-size: 14px;
+  fill: var(--rockmute);
+}
+.report-layout nav small {
+  display: block;
+  font-size: 16px;
+}
+.paper-buttons {
+  display: flex;
+  gap: 10px;
+}
+.paper-buttons .btn-line {
+  height: 44px;
+}
+.report-pick {
+  justify-content: space-between;
+}

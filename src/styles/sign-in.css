@@ -1,0 +1,87 @@
+/* sign in */
+.sign-in {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  padding: 44px 150px 40px 64px;
+  column-gap: 60px;
+  align-items: start;
+  align-content: start;
+}
+.sign-in .brand {
+  grid-column: 1/3;
+  font-size: 30px;
+}
+.sign-in h1 {
+  font-size: 68px;
+  line-height: 1;
+  margin-top: 60px;
+  max-width: 9.5em;
+}
+.sign-in form {
+  margin-top: 44px;
+}
+.sign-in form h2 {
+  font-size: 26px;
+}
+.field {
+  display: block;
+  margin-top: 20px;
+  position: relative;
+}
+.field > span {
+  font-weight: 560;
+}
+.field input,
+.select {
+  width: 100%;
+  height: 46px;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  background: none;
+  font-size: 19px;
+  outline: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: border-color 0.16s;
+}
+.field input:focus,
+.select:focus-visible,
+.select[aria-expanded='true'] {
+  border-color: var(--c1);
+  outline: 0;
+}
+.field.invalid input {
+  border-color: var(--red);
+}
+.field em {
+  font-style: normal;
+  display: block;
+  color: var(--red);
+  font-size: 15px;
+  margin-top: 5px;
+  animation: fade 0.2s;
+}
+.field small {
+  display: block;
+  color: var(--mute);
+  font-size: 15px;
+  margin-top: 5px;
+}
+.sign-in .subtitle {
+  font-size: 20px;
+  margin-top: 22px;
+  max-width: 34ch;
+}
+.sign-in-note {
+  margin: 12px 0 22px;
+  font-size: 18px;
+}
+.sign-in-error {
+  margin-top: 18px;
+}
+.sign-in-buttons {
+  margin-top: 26px;
+}

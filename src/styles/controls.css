@@ -1,0 +1,108 @@
+/* buttons */
+.btn-main,
+.btn-line,
+.pill,
+.btn-danger {
+  height: 46px;
+  border-radius: 23px;
+  padding: 0 21px;
+  font-weight: 640;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  transition:
+    transform 0.16s var(--out),
+    background-color 0.16s,
+    border-color 0.16s,
+    opacity 0.16s;
+}
+.btn-main {
+  background: var(--ink);
+  color: var(--sky2);
+}
+.btn-danger {
+  background: var(--red);
+  color: var(--sky2);
+}
+.btn-line {
+  border: 1.5px solid var(--ink);
+}
+.pill {
+  border: 1.5px solid var(--rule);
+  background: var(--pop);
+  font-weight: 540;
+}
+.pill.changed,
+.pill[aria-expanded='true'] {
+  border-color: var(--ink);
+}
+.pill.on {
+  background: var(--ink);
+  color: var(--sky2);
+  border-color: var(--ink);
+}
+.btn-big {
+  height: 54px;
+  border-radius: 27px;
+  font-size: 17px;
+  width: 100%;
+}
+.btn-main:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.btn-main:not(:disabled):active,
+.btn-line:active,
+.pill:active,
+.btn-danger:active,
+.round-btn:active {
+  transform: scale(0.965);
+}
+.pill svg.icon:last-child {
+  margin-right: -5px;
+  transition: transform 0.2s var(--out);
+}
+.pill[aria-expanded='true'] svg.icon:last-child:not(:only-child) {
+  transform: rotate(180deg);
+}
+.text-btn {
+  transition: color 0.15s;
+}
+.underlined {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+@media (hover: hover) {
+  .btn-main:not(:disabled):hover,
+  .btn-danger:hover {
+    opacity: 0.88;
+  }
+  .btn-line:hover {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  .pill:not(.on):hover {
+    border-color: var(--mute);
+  }
+  .text-btn:hover {
+    color: var(--ink);
+  }
+}
+.btn-tall {
+  height: 48px;
+  border-radius: 24px;
+  padding: 0 28px;
+}
+.btn-line-danger {
+  border-color: var(--red);
+  color: var(--red);
+}
+.link-btn {
+  height: 44px;
+  font-weight: 560;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
