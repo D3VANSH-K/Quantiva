@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Privacy Policy — Quantiva</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script src="./look.js"></script>
+    <style>
+      :root,
+      [data-theme='light'] {
+        --sky: #dfe6ea;
+        --sky2: #f2f4f4;
+        --ink: #1a2228;
+        --mute: #55626b;
+        --rule: #c9d2d6;
+        --pop: #fcfdfd;
+        --accent: #33505e;
+        --sh1: 0 1px 3px rgb(20 30 36 / 0.1), 0 10px 30px rgb(20 30 36 / 0.07);
+        color-scheme: light;
+      }
+      [data-theme='dark'] {
+        --sky: #0c1319;
+        --sky2: #18242c;
+        --ink: #edf0ee;
+        --mute: #9babb3;
+        --rule: #2b3942;
+        --pop: #1f2d36;
+        --accent: #8fa9ab;
+        --sh1: 0 0 0 1px #2b3942;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(var(--sky), var(--sky2) 320px);
+        color: var(--ink);
+        font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        padding: 36px 20px 64px;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        background: var(--pop);
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        box-shadow: var(--sh1);
+        padding: 36px 32px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 18px;
+        margin-bottom: 24px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        margin: 26px 0 8px;
+        font-size: 18px;
+      }
+      p,
+      li {
+        color: var(--ink);
+      }
+      .mute {
+        color: var(--mute);
+        font-size: 14px;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 3px;
+      }
+      ul {
+        padding-left: 20px;
+        margin: 8px 0 16px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      footer {
+        margin-top: 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--rule);
+        font-size: 14px;
+        color: var(--mute);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      @media (max-width: 600px) {
+        main {
+          padding: 24px 20px;
+        }
+        header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Privacy Policy</h1>
+          <div class="mute">Quantiva &middot; Last updated December 31, 2026</div>
+        </div>
+        <a href="./">Back to Quantiva</a>
+      </header>
+
+      <p>
+        Quantiva is a browser-based inventory, sales tracking, and demand forecasting app created by
+        Devansh Khare. Quantiva has <strong>no central backend server</strong>, no ads, no analytics
+        trackers, and does not sell or share your data with anyone.
+      </p>
+
+      <h2>What data Quantiva uses</h2>
+      <ul>
+        <li>
+          <strong>Shop data:</strong> Products, stock counts, sales, customers, suppliers, and save
+          points are stored directly in your browser using IndexedDB.
+        </li>
+        <li>
+          <strong>Google account info (only if you click Continue with Google):</strong> Quantiva
+          requests your basic profile (<code>openid</code>, <code>email</code>, <code>profile</code>)
+          solely to display your name and avatar on entries you record and to manage team roles
+          inside your own shop.
+        </li>
+        <li>
+          <strong>Google Drive access (only if you sign in with Google):</strong> Quantiva requests
+          the limited <code>https://www.googleapis.com/auth/drive.file</code> scope. That means
+          Quantiva can <em>only</em> access the specific shop folder and files Quantiva creates (or
+          that a shop owner explicitly shares with you) — never the rest of your Google Drive.
+        </li>
+        <li>
+          <strong>Optional Gemini API key:</strong> If you choose to enter your own Gemini API key
+          in Settings or Assistant, the key stays only in your own browser's
+          <code>localStorage</code> and requests are sent directly from your browser to Google's
+          Gemini API. Quantiva never receives or stores your key.
+        </li>
+      </ul>
+
+      <h2>How your data is stored and deleted</h2>
+      <ul>
+        <li>
+          <strong>Demo mode:</strong> Everything stays locally in your browser and can be cleared at
+          any time from your browser settings or inside Settings &rarr; Data.
+        </li>
+        <li>
+          <strong>Google Drive shops:</strong> Shop owners own and control their shop folder in
+          their own Google Drive. Deleting the folder in Google Drive or deleting the shop in
+          Settings permanently removes it.
+        </li>
+        <li>
+          <strong>Revoking Google access:</strong> You can disconnect Quantiva from your Google
+          account at any time from your
+          <a href="https://myaccount.google.com/permissions" rel="noreferrer">Google Account
+          Permissions</a> page.
+        </li>
+      </ul>
+
+      <h2>Limited Use Disclosure</h2>
+      <p>
+        Quantiva's use and transfer of information received from Google APIs adheres to the
+        <a
+          href="https://developers.google.com/terms/api-services-user-data-policy"
+          rel="noreferrer"
+          >Google API Services User Data Policy</a
+        >, including the Limited Use requirements.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        For privacy questions, email
+        <a href="mailto:devanzh.khare@gmail.com">devanzh.khare@gmail.com</a> or review the open
+        source code on
+        <a href="https://github.com/D3VANSH-K/Quantiva" rel="noreferrer">GitHub</a>.
+      </p>
+
+      <footer>
+        <a href="./">Quantiva</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="https://github.com/D3VANSH-K/Quantiva" rel="noreferrer">Source on GitHub</a>
+      </footer>
+    </main>
+  </body>
+</html>
