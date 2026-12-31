@@ -478,7 +478,7 @@ export async function dispatch(method, fullPath, { json, file, shop: shopId } = 
   if (!shop) throw new Error('No shop is open yet. Create one in Settings → Data.');
 
   // Overview / Insights / Forecast / Reports / Assistant
-  if (path === '/overview') return getOverview(shop, params.get('by') || 'week');
+  if (path === '/overview') return getOverview(shop, params.get('by') || 'week', Number(params.get('span')) || 0);
   if (path === '/insights/performance') {
     const rawDays = params.get('days') || '364';
     return getPerformance(shop, {

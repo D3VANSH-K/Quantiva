@@ -34,6 +34,7 @@ export function DataProvider({ children }) {
   const [version, setVersion] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [overviewBy, setOverviewBy] = useState('week');
+  const [overviewSpan, setOverviewSpan] = useState(25);
   const [demoRole, setDemoRole] = useState('admin');
 
   useEffect(() => {
@@ -114,6 +115,8 @@ export function DataProvider({ children }) {
         syncing,
         overviewBy,
         setOverviewBy,
+        overviewSpan,
+        setOverviewSpan,
         demoRole,
         setDemoRole,
         effectiveRole,
@@ -122,7 +125,7 @@ export function DataProvider({ children }) {
         money: moneyIn(shop?.currency ?? 'INR'),
       };
     },
-    [user, signOut, shops, shop, chooseShop, version, refresh, syncNow, syncing, overviewBy, demoRole],
+    [user, signOut, shops, shop, chooseShop, version, refresh, syncNow, syncing, overviewBy, overviewSpan, demoRole],
   );
   return <DataContext value={value}>{children}</DataContext>;
 }

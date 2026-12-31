@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import { Field, SelectField } from '../components/Drawer';
@@ -6,21 +6,15 @@ import { Picker } from '../components/Menu';
 import { Title } from '../components/Page';
 import { useApp } from '../context/data';
 import { useUi } from '../context/ui';
-import { getGoogleClientId, setGoogleClientId } from '../engine/drive';
+import { getGoogleClientId } from '../engine/drive';
 import { joinShopByInvite } from '../engine/store';
 import { api } from '../lib/api';
 import { CURRENCIES } from '../lib/format';
 
 export default function SignIn() {
   const { setUser, refresh } = useApp();
-  const [clientId, setClientId] = useState('');
-  const [showSetup, setShowSetup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    getGoogleClientId().then((id) => setClientId(id || ''));
-  }, []);
 
   const demo = async () => {
     setError('');
@@ -37,14 +31,13 @@ export default function SignIn() {
 
   const google = async () => {
     setError('');
-    if (!clientId.trim()) {
-      setShowSetup(true);
-      setError('Paste your free Google Client ID below to turn on Google Sign-In, or click Try demo.');
+    const clientId = await getGoogleClientId();
+    if (!clientId) {
+      setError("Google Sign-In isn't enabled on this link yet. Click Try demo to explore Quantiva.");
       return;
     }
     setBusy(true);
     try {
-      await setGoogleClientId(clientId.trim());
       const person = await api.post('/auth/google');
       setUser(person);
       refresh();
@@ -61,43 +54,22 @@ export default function SignIn() {
       <div className="arrive">
         <h1>Know what you&rsquo;re standing on.</h1>
         <p className="subtitle">
-          Stock, sales, and demand forecasts — stored privately in your own Google Drive, with no
-          server to manage.
+          Stock, sales, and demand forecasts — privately synced with Google Drive, with no server to manage.
         </p>
       </div>
       <form className="arrive late-1" onSubmit={(e) => e.preventDefault()}>
         <h2>Welcome</h2>
         <p className="quiet" style={{ marginTop: 8 }}>
-          Sign in with Google to create or join a shop, or explore instantly with real sample sales.
+          Continue with Google to start or join a shop, or jump straight into an interactive workspace.
         </p>
         <div style={{ display: 'grid', gap: 12, marginTop: 24 }}>
           <button type="button" className="btn-main btn-big" disabled={busy} onClick={google}>
-            {busy ? 'Opening…' : 'Sign in with Google'}
+            {busy ? 'Opening…' : 'Continue with Google'}
           </button>
           <button type="button" className="btn-line btn-big" disabled={busy} onClick={demo}>
             Try demo
           </button>
         </div>
-        <button
-          type="button"
-          className="quiet link-btn"
-          style={{ marginTop: 10 }}
-          onClick={() => setShowSetup((v) => !v)}
-        >
-          {showSetup ? 'Hide Google setup' : 'Google Client ID setup'}
-        </button>
-        {showSetup && (
-          <Field
-            label="Google OAuth Client ID"
-            placeholder="123456-abc.apps.googleusercontent.com"
-            note="Saved only on this device. Free forever — no server or card needed."
-            value={clientId}
-            onChange={(e) => {
-              setClientId(e.target.value);
-              setError('');
-            }}
-          />
-        )}
         {error && (
           <p className="alert sign-in-error" role="alert">
             {error}
@@ -139,7 +111,7 @@ export function Onboarding() {
   const join = async (e) => {
     e.preventDefault();
     if (!folderId.trim()) {
-      setError('Paste the invite link or folder ID.');
+      setError('Paste the invite link or shop ID.');
       return;
     }
     setBusy(true);
@@ -168,7 +140,7 @@ export function Onboarding() {
       <div className="arrive">
         <h1>Start your shop, or join one.</h1>
         <p className="subtitle">
-          Owners get their own Google Drive shop folder. Managers and staff join with an invite link.
+          Owners keep their shop in their own Google Drive. Managers and staff join with an invite link.
         </p>
       </div>
       <form className="arrive late-1" onSubmit={mode === 'start' ? create : join}>
@@ -206,7 +178,7 @@ export function Onboarding() {
         ) : (
           <>
             <Field
-              label="Invite link or shop folder ID"
+              label="Invite link or shop ID"
               placeholder="Paste the link your owner sent"
               value={folderId}
               onChange={(e) => setFolderId(e.target.value)}
@@ -268,9 +240,9 @@ export function JoinShop() {
       <b className="brand">Quantiva</b>
       <div className="arrive">
         <h1>You&rsquo;ve been invited to a shop.</h1>
-        <p className="subtitle">Sign in with the Google account the owner shared the shop with to open it right away.</p>
+        <p className="subtitle">Continue with the Google account the owner shared the shop with to open it right away.</p>
       </div>
-      <div className="arrive late-1" style={{ marginTop: 48 }}>
+      <div className="sign-in-card arrive late-1">
         <button className="btn-main btn-big" disabled={busy} onClick={accept}>
           {busy ? 'Opening shop…' : 'Accept invite & open shop'}
         </button>

@@ -6,7 +6,7 @@ import { LoadFailed, Title } from '../components/Page';
 import RollingNumber from '../components/RollingNumber';
 import { useApp, useData } from '../context/data';
 import { useUi } from '../context/ui';
-import { fullDay, monthAndYear, monthName, shortDay } from '../lib/dates';
+import { monthAndYear, monthName, shortDay } from '../lib/dates';
 import { clamp, count, sum } from '../lib/format';
 import { ground, overviewHeight } from '../lib/ground';
 import { usePhone, useWindowHeight, useWindowWidth } from '../lib/motion';
@@ -14,11 +14,34 @@ import { usePanels } from '../panels/usePanels';
 
 let seenBefore = false;
 const GRANULARITIES = [
-  { value: 'day', text: 'By day' },
-  { value: 'week', text: 'By week' },
-  { value: 'month', text: 'By month' },
-  { value: 'year', text: 'By year' },
+  { value: 'day', text: 'By day', defaultSpan: 28 },
+  { value: 'week', text: 'By week', defaultSpan: 25 },
+  { value: 'month', text: 'By month', defaultSpan: 12 },
+  { value: 'year', text: 'By year', defaultSpan: 10 },
 ];
+const SPANS = {
+  day: [
+    { value: 7, text: 'last 7 days' },
+    { value: 14, text: 'last 14 days' },
+    { value: 28, text: 'last 28 days' },
+    { value: 60, text: 'last 60 days' },
+  ],
+  week: [
+    { value: 8, text: 'last 8 weeks' },
+    { value: 12, text: 'last 12 weeks' },
+    { value: 25, text: 'last 25 weeks' },
+    { value: 52, text: 'last 52 weeks' },
+  ],
+  month: [
+    { value: 6, text: 'last 6 months' },
+    { value: 12, text: 'last 12 months' },
+    { value: 24, text: 'all months' },
+  ],
+  year: [
+    { value: 2, text: 'last 2 years' },
+    { value: 10, text: 'all years' },
+  ],
+};
 
 function labelFor(key, gran) {
   if (!key) return '';
@@ -29,8 +52,8 @@ function labelFor(key, gran) {
 }
 
 export default function Overview() {
-  const { overviewBy } = useApp();
-  const { data, error } = useData(`/overview?by=${overviewBy}`);
+  const { overviewBy, overviewSpan } = useApp();
+  const { data, error } = useData(`/overview?by=${overviewBy}&span=${overviewSpan}`);
   if (!data) return error && <LoadFailed error={error} />;
   return (
     <>
@@ -66,20 +89,41 @@ function BareGround() {
 }
 
 function Sales({ data }) {
-  const { money, shop, overviewBy, setOverviewBy } = useApp();
+  const { money, overviewBy, setOverviewBy, overviewSpan, setOverviewSpan } = useApp();
   const { openPanel } = useUi();
   const height = overviewHeight(useWindowHeight());
   const headline = useRef(null);
   const months = data.months;
   const best = months.reduce((a, b) => (b.sales > a.sales ? b : a));
   const latest = months.at(-1);
+  const spanChoices = SPANS[overviewBy] || SPANS.week;
+  const spanLabel = spanChoices.find((s) => s.value === overviewSpan)?.text || spanChoices.at(-1).text;
+
   const pickGran = (event) => {
     event.stopPropagation();
     openPanel({
       kind: 'menu',
       label: 'Show by',
       anchor: event.currentTarget,
-      content: <Picker value={overviewBy} options={GRANULARITIES} onPick={setOverviewBy} />,
+      content: (
+        <Picker
+          value={overviewBy}
+          options={GRANULARITIES}
+          onPick={(g) => {
+            setOverviewBy(g);
+            setOverviewSpan(GRANULARITIES.find((x) => x.value === g).defaultSpan);
+          }}
+        />
+      ),
+    });
+  };
+  const pickSpan = (event) => {
+    event.stopPropagation();
+    openPanel({
+      kind: 'menu',
+      label: 'Timeframe',
+      anchor: event.currentTarget,
+      content: <Picker value={overviewSpan} options={spanChoices} onPick={setOverviewSpan} />,
     });
   };
 
@@ -99,15 +143,13 @@ function Sales({ data }) {
         </p>
         <p className="headline-note" style={{ pointerEvents: 'auto' }}>
           Shown{' '}
-          <button
-            type="button"
-            className="underlined"
-            style={{ fontWeight: 600 }}
-            onClick={pickGran}
-          >
+          <button type="button" className="underlined" style={{ fontWeight: 600 }} onClick={pickGran}>
             by {overviewBy}
           </button>
-          {shop.is_sample && ` · Demo sales history up to ${fullDay(shop.today)}.`}
+          {' · '}
+          <button type="button" className="underlined" style={{ fontWeight: 600 }} onClick={pickSpan}>
+            {spanLabel}
+          </button>
         </p>
       </div>
     </Weeks>

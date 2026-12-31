@@ -9,8 +9,8 @@ const NOTHING = Array(6).fill(Array(25).fill(0));
 
 /** The drawing behind the page. See lib/ground.js for how it moves. */
 export default function Ground({ page }) {
-  const { user, shop, overviewBy } = useApp();
-  const { data } = useData(user && shop ? `/overview?by=${overviewBy}` : null);
+  const { user, shop, overviewBy, overviewSpan } = useApp();
+  const { data } = useData(user && shop ? `/overview?by=${overviewBy}&span=${overviewSpan}` : null);
   const phone = usePhone();
   const width = useWindowWidth();
   const height = useWindowHeight();

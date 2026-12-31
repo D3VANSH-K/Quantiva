@@ -220,7 +220,7 @@ function Answer({ answer }) {
         )}
         {answer.how && (
           <button className="quiet link-btn" onClick={() => setExplained(!explained)}>
-            {answer.sql ? 'See the query' : 'How this was looked up'}
+            How this was worked out
           </button>
         )}
       </div>

@@ -75,7 +75,7 @@ function cmpUrgency(a, b) {
   return ua[0] - ub[0] || ua[1] - ub[1];
 }
 
-export function getOverview(shop, granularity = 'week') {
+export function getOverview(shop, granularity = 'week', span = 0) {
   const last = asOfDay(shop);
   const gran = ['day', 'week', 'month', 'year'].includes(granularity) ? granularity : 'week';
   const cats = getCategories(shop);
@@ -84,33 +84,37 @@ export function getOverview(shop, granularity = 'week') {
   const months = new Map();
   const totals = new Map();
 
-  // Build ordered bucket keys based on chosen granularity
+  // Build ordered bucket keys based on chosen granularity & timeframe span
   let bucketKeys = [];
   let keyOf;
   if (gran === 'day') {
-    const firstDay = shiftDays(last, -27);
-    bucketKeys = Array.from({ length: 28 }, (_, i) => shiftDays(firstDay, i));
+    const count = Math.max(2, Math.min(90, Number(span) || 28));
+    const firstDay = shiftDays(last, -(count - 1));
+    bucketKeys = Array.from({ length: count }, (_, i) => shiftDays(firstDay, i));
     keyOf = (date) => date;
   } else if (gran === 'week') {
-    const firstDay = shiftDays(last, -(WEEKS * 7 - 1));
-    bucketKeys = Array.from({ length: WEEKS }, (_, i) => shiftDays(firstDay, i * 7));
+    const count = Math.max(2, Math.min(104, Number(span) || WEEKS));
+    const firstDay = shiftDays(last, -(count * 7 - 1));
+    bucketKeys = Array.from({ length: count }, (_, i) => shiftDays(firstDay, i * 7));
     keyOf = (date) => {
       const idx = Math.floor((Date.parse(date) - Date.parse(firstDay)) / (7 * 86_400_000));
-      return idx >= 0 && idx < WEEKS ? bucketKeys[idx] : null;
+      return idx >= 0 && idx < count ? bucketKeys[idx] : null;
     };
   } else if (gran === 'month') {
+    const count = Math.max(2, Math.min(60, Number(span) || 13));
     const set = new Set();
     for (const s of shop.sales) {
       if (s.date <= last) set.add(s.date.slice(0, 7));
     }
-    bucketKeys = [...set].sort().slice(-13);
+    bucketKeys = [...set].sort().slice(-count);
     keyOf = (date) => date.slice(0, 7);
   } else {
+    const count = Math.max(2, Math.min(20, Number(span) || 10));
     const set = new Set();
     for (const s of shop.sales) {
       if (s.date <= last) set.add(s.date.slice(0, 4));
     }
-    bucketKeys = [...set].sort();
+    bucketKeys = [...set].sort().slice(-count);
     keyOf = (date) => date.slice(0, 4);
   }
 

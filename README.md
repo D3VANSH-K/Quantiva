@@ -31,11 +31,11 @@ npm run build
 
 ## Optional: Turn on Google Sign-In & Drive sync
 
-Quantiva runs completely free on static hosting (like GitHub Pages). To enable Google Sign-In and shared Drive shops:
+Quantiva runs completely free on static hosting (Cloudflare Pages, Vercel, or GitHub Pages). To enable Google Sign-In and shared Drive shops:
 
 1. Create a free OAuth 2.0 **Web application** Client ID in Google Cloud Console with the Google Drive API enabled.
 2. Add your hosted URL (and `http://localhost:5173`) to **Authorized JavaScript origins**.
-3. Paste the Client ID inside **Google Client ID setup** on the Sign-in screen (or **Settings → Google Sign-In**), or set `VITE_GOOGLE_CLIENT_ID` at build time.
+3. Set `VITE_GOOGLE_CLIENT_ID` in your hosting provider's build environment variables (or GitHub Actions Variables) and redeploy.
 
 ## Credits
 

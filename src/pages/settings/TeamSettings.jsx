@@ -32,18 +32,16 @@ export default function TeamSettings() {
 
   return (
     <SettingsPage title="Team">
-      {!shop?.drive_connected && (
+      {!shop?.drive_connected && !isDemo && (
         <OwnerHint id="team-drive-notice" dismissible={false}>
           {isAdmin ? (
             <>
-              <b>Google Drive is not connected for this shop.</b> To share this shop automatically
-              and sync changes across devices, sign in with Google and create a shop (one-time
-              Client ID setup is under <b>Settings → General</b>).
+              <b>Team sharing requires Google Drive.</b> Sign in with Google to share this shop
+              folder automatically and sync changes across everyone&rsquo;s devices.
             </>
           ) : (
             <>
-              Ask the shop owner to connect Google Drive so updates sync across everyone&rsquo;s
-              devices.
+              Ask the shop owner to sign in with Google to enable shared updates across devices.
             </>
           )}
         </OwnerHint>

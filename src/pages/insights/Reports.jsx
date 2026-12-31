@@ -239,6 +239,26 @@ function Paper({ report, name, data }) {
               {summary === 'waiting' ? 'Summing up' : 'Sum it up'}
             </button>
           )}
+          {name === 'reorder' && data.reorder.length > 0 && (
+            <button
+              className="btn-line"
+              onClick={async () => {
+                const lines = [
+                  `Reorder list — ${shop.name} (${fullDay(data.date)})`,
+                  '',
+                  ...data.reorder.map((p) => `- ${p.name}: order ${count(p.order)} (${count(p.stock)} left, min ${count(p.minimum)})`),
+                ].join('\n');
+                try {
+                  await navigator.clipboard.writeText(lines);
+                  say('Reorder list copied — ready for WhatsApp or email.');
+                } catch {
+                  say("Couldn't copy automatically. Try Download CSV.");
+                }
+              }}
+            >
+              Copy list
+            </button>
+          )}
           <button
             className="btn-line"
             onClick={() =>

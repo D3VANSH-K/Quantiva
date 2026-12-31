@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import Avatar from '../../components/Avatar';
 import { Field } from '../../components/Drawer';
@@ -6,7 +6,6 @@ import { MiniGround } from '../../components/Layer';
 import { useApp, useData } from '../../context/data';
 import { useUi } from '../../context/ui';
 import { getGeminiKey, setGeminiKey } from '../../engine/assistant';
-import { getGoogleClientId, setGoogleClientId } from '../../engine/drive';
 import { useLook } from '../../lib/look';
 import { usePhone } from '../../lib/motion';
 import { Setting, SettingsPage } from './SettingsPage';
@@ -32,11 +31,11 @@ export default function GeneralSettings() {
           </button>
         </div>
       </Setting>
-      <Setting title="Optional AI key" note="Keep your Gemini key private on this device for smoother phrasing.">
+      <Setting
+        title="Optional AI key"
+        note="Stored strictly on this device for smoother phrasing — never shared with anyone else."
+      >
         <GeminiKeyBox />
-      </Setting>
-      <Setting title="Google Sign-In" note="One-time client ID if you want to connect your own Google Drive.">
-        <ClientIdBox />
       </Setting>
       <Setting title="About Quantiva" note="Built for independent shops.">
         <div className="line-up">
@@ -103,34 +102,6 @@ function GeminiKeyBox() {
       </div>
       <button className="btn-line" style={{ alignSelf: 'end' }}>
         {val.trim() ? 'Save key' : 'Clear'}
-      </button>
-    </form>
-  );
-}
-
-function ClientIdBox() {
-  const { say } = useUi();
-  const [val, setVal] = useState('');
-  useEffect(() => {
-    getGoogleClientId().then((id) => setVal(id || ''));
-  }, []);
-  const save = async (e) => {
-    e.preventDefault();
-    await setGoogleClientId(val);
-    say(val.trim() ? 'Google Client ID saved on this device.' : 'Google Client ID cleared.');
-  };
-  return (
-    <form onSubmit={save} className="line-up wraps">
-      <div className="grow">
-        <Field
-          label="OAuth Client ID"
-          placeholder="123456-abc.apps.googleusercontent.com"
-          value={val}
-          onChange={(e) => setVal(e.target.value)}
-        />
-      </div>
-      <button className="btn-line" style={{ alignSelf: 'end' }}>
-        Save ID
       </button>
     </form>
   );
